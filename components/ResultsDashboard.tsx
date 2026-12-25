@@ -33,6 +33,19 @@ import type { BenchmarkData } from '@/app/results/[assessmentId]/page'
 
 export type CategoryResult = { category: string; correct: number; total: number; percentage: number }
 
+export type ReviewQuestion = {
+  id: string
+  category: string
+  question_text: string
+  option_a: string
+  option_b: string
+  option_c: string
+  option_d: string
+  correct_option: 'A' | 'B' | 'C' | 'D'
+  selected_option: 'A' | 'B' | 'C' | 'D'
+  is_correct: boolean
+}
+
 type ResultsDashboardProps = {
   score: number
   questionLimit: number
@@ -40,6 +53,7 @@ type ResultsDashboardProps = {
   benchmark: BenchmarkData | null
   recommendations: (CourseRecommendation & { priorityScore: number })[]
   attemptType: 'practice' | 'formal'
+  reviewQuestions: ReviewQuestion[]
 }
 
 const demoParticipants = [
@@ -59,6 +73,7 @@ export default function ResultsDashboard({
   benchmark,
   recommendations,
   attemptType,
+  reviewQuestions,
 }: ResultsDashboardProps) {
   const [showDemo, setShowDemo] = useState(false)
   const percentage = Math.round((score / questionLimit) * 100)
@@ -185,6 +200,56 @@ export default function ResultsDashboard({
             <p className="mt-2 text-xl font-semibold">{weakest?.category ?? 'Not available'}</p>
             {weakest && <p className="mt-1 text-sm text-slate-600">{weakest.correct} of {weakest.total} correct ({weakest.percentage}%)</p>}
           </article>
+        </section>
+
+        <section className="mt-8 bg-white p-5 sm:p-7">
+          <div className="border-b border-slate-200 pb-4">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Paper review</p>
+            <h2 className="mt-1 text-lg font-semibold">Questions and your answers</h2>
+            <p className="mt-1 text-sm text-slate-500">Review each question, your selected answer, and the correct answer.</p>
+          </div>
+          {reviewQuestions.length ? (
+            <ol className="divide-y divide-slate-100">
+              {reviewQuestions.map((question, index) => {
+                const options = [
+                  ['A', question.option_a],
+                  ['B', question.option_b],
+                  ['C', question.option_c],
+                  ['D', question.option_d],
+                ] as const
+                return (
+                  <li key={question.id} className="py-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <p className="font-semibold leading-6">{index + 1}. {question.question_text}</p>
+                      <span className={`shrink-0 px-2 py-1 text-xs font-bold ${question.is_correct ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>
+                        {question.is_correct ? 'Correct' : 'Review'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs font-medium uppercase tracking-wide text-slate-400">{question.category}</p>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {options.map(([letter, text]) => {
+                        const isCorrectAnswer = letter === question.correct_option
+                        const isSelected = letter === question.selected_option
+                        return (
+                          <p key={letter} className={`border px-3 py-2 text-sm leading-5 ${
+                            isCorrectAnswer ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                              : isSelected ? 'border-rose-300 bg-rose-50 text-rose-950'
+                                : 'border-slate-200 text-slate-600'
+                          }`}>
+                            <span className="font-semibold">{letter}.</span> {text}
+                            {isSelected && <span className="ml-2 text-xs font-bold uppercase">Your answer</span>}
+                            {isCorrectAnswer && <span className="ml-2 text-xs font-bold uppercase">Correct answer</span>}
+                          </p>
+                        )
+                      })}
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          ) : (
+            <p className="mt-4 text-sm text-slate-600">Question-level review is unavailable for this attempt.</p>
+          )}
         </section>
 
         <section className="mt-8">

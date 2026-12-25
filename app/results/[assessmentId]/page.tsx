@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { dynamicSupabase, throwOnError } from '@/lib/supabase/dynamic'
 import ResultsDashboard, { type CategoryResult } from '@/components/ResultsDashboard'
 import { getCourseRecommendations } from '@/lib/course-recommendations'
@@ -9,9 +10,31 @@ type AssessmentResult = {
   status: string
   score: number | null
   question_limit: number
+  question_ids: string[]
   category_scores: Record<string, { correct: number; total: number }>
   attempt_type: 'practice' | 'formal'
 }
+
+type AssessmentResponse = {
+  question_id: string
+  selected_option: 'A' | 'B' | 'C' | 'D'
+  is_correct: boolean
+}
+
+type ReviewQuestion = {
+  id: string
+  category: string
+  question_text: string
+  option_a: string
+  option_b: string
+  option_c: string
+  option_d: string
+  correct_option: 'A' | 'B' | 'C' | 'D'
+  selected_option: 'A' | 'B' | 'C' | 'D'
+  is_correct: boolean
+}
+
+type MCQQuestion = Omit<ReviewQuestion, 'selected_option' | 'is_correct'>
 
 export type BenchmarkData = {
   participant_count: number
@@ -29,7 +52,8 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
   if (!user) redirect('/login')
 
   const db = dynamicSupabase(supabase)
-  const { data, error } = await db.from('assessments').select('id, status, score, question_limit, category_scores, attempt_type')
+  const { data, error } = await db.from('assessments')
+    .select('id, status, score, question_limit, question_ids, category_scores, attempt_type')
     .eq('id', assessmentId).eq('user_id', user.id).maybeSingle()
   throwOnError(error)
   const assessment = data as AssessmentResult | null
@@ -41,6 +65,29 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
     total: Number(result.total),
     percentage: result.total ? Math.round((result.correct / result.total) * 100) : 0,
   })) satisfies CategoryResult[]
+
+  const { data: responseData, error: responseError } = await db.from('mcq_responses')
+    .select('question_id, selected_option, is_correct')
+    .eq('assessment_id', assessmentId)
+    .eq('user_id', user.id)
+  throwOnError(responseError)
+  const responses = (responseData ?? []) as AssessmentResponse[]
+
+  let reviewQuestions: ReviewQuestion[] = []
+  if (assessment.question_ids?.length && responses.length) {
+    const questionDb = dynamicSupabase(createAdminClient() as never)
+    const { data: questionData, error: questionError } = await questionDb.from('mcq_questions')
+      .select('id, category, question_text, option_a, option_b, option_c, option_d, correct_option')
+      .in('id', assessment.question_ids)
+    throwOnError(questionError)
+    const questionMap = new Map(((questionData ?? []) as MCQQuestion[]).map((question) => [question.id, question]))
+    const responseMap = new Map(responses.map((response) => [response.question_id, response]))
+    reviewQuestions = assessment.question_ids.flatMap((questionId) => {
+      const question = questionMap.get(questionId)
+      const response = responseMap.get(questionId)
+      return question && response ? [{ ...question, ...response, id: question.id }] : []
+    })
+  }
 
   let benchmark: BenchmarkData | null = null
   if (assessment.attempt_type === 'formal') {
@@ -60,6 +107,7 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
       benchmark={benchmark}
       recommendations={recommendations}
       attemptType={assessment.attempt_type}
+      reviewQuestions={reviewQuestions}
     />
   )
 }

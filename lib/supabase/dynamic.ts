@@ -10,6 +10,7 @@ export type QueryResult = {
 export interface DynamicQuery extends PromiseLike<QueryResult> {
   select(columns?: string): DynamicQuery
   eq(column: string, value: unknown): DynamicQuery
+  in(column: string, values: unknown[]): DynamicQuery
   order(column: string, options?: { ascending?: boolean }): DynamicQuery
   limit(count: number): DynamicQuery
   maybeSingle(): Promise<QueryResult>

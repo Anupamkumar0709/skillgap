@@ -56,8 +56,8 @@ export default async function AssessmentPage({ searchParams }: { searchParams: P
   for (const question of allQuestions) categoryCounts.set(question.category, (categoryCounts.get(question.category) ?? 0) + 1)
   if (allQuestions.length !== 50 || categoryCounts.size !== 5 || [...categoryCounts.values()].some((count) => count !== 10)) {
     return (
-      <main className="min-h-screen bg-slate-50 px-5 py-12 text-slate-950 sm:px-8">
-        <section className="mx-auto max-w-3xl border-l-4 border-amber-600 bg-white p-6 sm:p-8">
+      <main className="app-canvas min-h-screen px-5 py-12 text-slate-950 sm:px-8">
+        <section className="motion-rise mx-auto max-w-3xl rounded-2xl border border-amber-200 bg-white p-6 shadow-lg shadow-amber-950/5 sm:p-8">
           <p className="text-xs font-bold uppercase tracking-wider text-amber-800">Assessment unavailable</p>
           <h1 className="mt-2 text-2xl font-semibold">Question set is not configured</h1>
           <p className="mt-3 text-sm leading-6 text-slate-600">The research question set must contain 50 questions across five categories. Please contact the study administrator.</p>
@@ -104,7 +104,7 @@ export default async function AssessmentPage({ searchParams }: { searchParams: P
   throwOnError(responseError)
 
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-8 text-slate-950 sm:px-8 sm:py-10">
+    <main className="app-canvas min-h-screen px-5 py-8 text-slate-950 sm:px-8 sm:py-10">
       <Questionnaire assessmentId={assessment.id} questions={questions} initialResponses={(responseData ?? []) as ResponseRecord[]} />
     </main>
   )

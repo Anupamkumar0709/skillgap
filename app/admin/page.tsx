@@ -64,22 +64,22 @@ export default async function AdminPage() {
   ]
 
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-8 text-slate-950 sm:px-8 sm:py-10">
+    <main className="app-canvas min-h-screen px-5 py-8 text-slate-950 sm:px-8 sm:py-10">
       <div className="mx-auto max-w-7xl">
-        <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-teal-800"><ArrowLeft size={16} />Workspace</Link>
-        <header className="mt-8 flex flex-wrap items-end justify-between gap-5 border-b border-slate-200 pb-6">
+        <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-sm font-medium text-slate-500 transition hover:bg-white hover:text-indigo-800"><ArrowLeft size={16} />Workspace</Link>
+        <header className="motion-rise mt-7 flex flex-wrap items-end justify-between gap-5 border-b border-slate-200/80 pb-6">
           <div>
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-teal-800"><Users size={15} />Research overview</p>
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-indigo-700"><Users size={15} />Research overview</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Study data</h1>
           </div>
-          <a href="/admin/export" className="inline-flex min-h-11 items-center gap-2 border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:border-teal-700 hover:text-teal-900"><Download size={16} />Download CSV</a>
+          <a href="/admin/export" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-2.5 text-sm font-semibold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50"><Download size={16} />Download CSV</a>
         </header>
 
-        <section className="mt-7 grid gap-px border border-slate-200 bg-slate-200 sm:grid-cols-2 lg:grid-cols-3">
-          {metrics.map((metric) => <article key={metric.label} className="bg-white p-5"><p className="text-sm font-medium text-slate-500">{metric.label}</p><p className="mt-2 text-3xl font-semibold tracking-tight">{metric.value}</p></article>)}
+        <section className="motion-stagger mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {metrics.map((metric) => <article key={metric.label} className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm"><p className="text-sm font-medium text-slate-500">{metric.label}</p><p className="mt-2 text-3xl font-semibold tracking-tight text-indigo-950">{metric.value}</p></article>)}
         </section>
 
-        <section className="mt-8 border-y border-slate-200 bg-white p-5 sm:p-7">
+        <section className="motion-rise mt-7 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
           <h2 className="text-lg font-semibold">Platform-use comparison</h2>
           <p className="mt-1 text-sm text-slate-500">Completed assessment scores grouped by survey response.</p>
           <div className="mt-5 overflow-x-auto">

@@ -12,6 +12,7 @@ import {
   Gauge,
   GraduationCap,
   Layers3,
+  Sparkles,
   Users,
 } from 'lucide-react'
 import {
@@ -82,15 +83,15 @@ export default function ResultsDashboard({
   ] : []
 
   return (
-    <main className="min-h-screen bg-slate-50 px-5 py-8 text-slate-950 sm:px-8 sm:py-10">
+    <main className="app-canvas min-h-screen px-5 py-8 text-slate-950 sm:px-8 sm:py-10">
       <div className="mx-auto max-w-6xl">
-        <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-teal-800">
+        <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-lg px-2 py-1 text-sm font-medium text-slate-500 transition hover:bg-white hover:text-indigo-800">
           <ArrowLeft size={16} />Workspace
         </Link>
 
-        <header className="mt-7 flex flex-wrap items-end justify-between gap-5 border-b border-slate-200 pb-6">
+        <header className="motion-rise mt-6 flex flex-wrap items-end justify-between gap-5 border-b border-slate-200/80 pb-6">
           <div>
-            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-indigo-700">
               <BarChart3 size={15} />Assessment results
             </p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Your performance report</h1>
@@ -101,48 +102,48 @@ export default function ResultsDashboard({
           </span>
         </header>
 
-        <section className="mt-7 grid gap-4 xl:grid-cols-[1.05fr_1.95fr]">
-          <article className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 p-6 text-white shadow-xl shadow-slate-900/10 sm:p-8">
-            <div aria-hidden="true" className="absolute -right-16 -top-20 size-64 rounded-full bg-teal-400/10 blur-3xl" />
+        <section className="motion-rise mt-7 grid gap-4 xl:grid-cols-[1.05fr_1.95fr]">
+          <article className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-indigo-900 to-teal-900 p-6 text-white shadow-xl shadow-indigo-950/15 sm:p-8">
+            <div aria-hidden="true" className="motion-glow absolute -right-16 -top-20 size-64 rounded-full bg-teal-300/20 blur-3xl" />
             <div className="relative flex h-full flex-col justify-between gap-8 sm:flex-row sm:items-center xl:flex-col xl:items-start">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-200">Overall result</p>
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-teal-200"><Sparkles size={14} />Overall result</p>
                 <p className="mt-4 text-5xl font-semibold tracking-tight sm:text-6xl">
                   {score}<span className="ml-2 text-2xl font-medium text-slate-400">/ {questionLimit}</span>
                 </p>
-                <p className="mt-3 text-sm text-slate-300">Correct answers on this assessment</p>
+                <p className="mt-3 text-sm text-indigo-100">Correct answers on this assessment</p>
               </div>
               <div
                 role="img"
                 aria-label={`${percentage}% correct`}
-                className="grid size-32 shrink-0 place-items-center rounded-full p-2 shadow-lg shadow-black/20 sm:size-36"
+                className="motion-float grid size-32 shrink-0 place-items-center rounded-full p-2 shadow-lg shadow-black/20 sm:size-36"
                 style={{ background: `conic-gradient(#5eead4 ${percentage}%, rgba(255,255,255,0.13) ${percentage}% 100%)` }}
               >
-                <div className="grid size-full place-items-center rounded-full bg-slate-950 text-center">
+                <div className="grid size-full place-items-center rounded-full bg-indigo-950 text-center">
                   <div><p className="text-3xl font-semibold">{percentage}%</p><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">score</p></div>
                 </div>
               </div>
             </div>
           </article>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="motion-stagger grid gap-4 sm:grid-cols-2">
+            <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Award size={16} className="text-amber-700" />Your rank</p>
               <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `#${benchmark.your_rank}` : '—'}</p>
               <p className="mt-2 text-sm text-slate-500">
                 {benchmark ? `Among ${benchmark.participant_count} students` : attemptType === 'practice' ? 'Practice attempts are not ranked' : 'No eligible formal cohort is available'}
               </p>
             </article>
-            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Gauge size={16} className="text-sky-700" />Percentile</p>
               <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `${benchmark.your_percentile}%` : '—'}</p>
               <p className="mt-2 text-sm text-slate-500">{benchmark ? 'Compared with other students' : 'Available for formal attempts'}</p>
             </article>
-            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Users size={16} className="text-violet-700" />Student average</p>
               <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `${benchmark.average_percentage?.toFixed(1)}%` : '—'}</p>
               <p className="mt-2 text-sm text-slate-500">Formal benchmark average</p>
             </article>
-            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><BarChart3 size={16} className="text-teal-700" />Top score</p>
               <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `${benchmark.highest_percentage?.toFixed(1)}%` : '—'}</p>
               <p className="mt-2 text-sm text-slate-500">Highest formal participant score</p>
@@ -156,8 +157,8 @@ export default function ResultsDashboard({
           </p>
         )}
 
-        <section className="mt-8 grid gap-5 lg:grid-cols-2">
-          <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <section className="motion-rise mt-8 grid gap-5 lg:grid-cols-2">
+          <article className="hover-lift min-w-0 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
             <div className="flex items-end justify-between gap-3 border-b border-slate-100 pb-4">
               <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-teal-800">Skill profile</p><h2 className="mt-1 text-lg font-semibold">Category performance</h2></div>
               <span className="text-xs text-slate-400">Percent correct</span>
@@ -178,7 +179,7 @@ export default function ResultsDashboard({
               </div>
             ) : <p className="mt-6 text-sm text-slate-600">Category scores are not available.</p>}
           </article>
-          <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <article className="hover-lift min-w-0 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
             <div className="flex items-end justify-between gap-3 border-b border-slate-100 pb-4">
               <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-700">Benchmark</p><h2 className="mt-1 text-lg font-semibold">How your score compares</h2></div>
               {benchmark && <span className="text-xs text-slate-400">{benchmark.participant_count} students</span>}
@@ -210,27 +211,27 @@ export default function ResultsDashboard({
           </article>
         </section>
 
-        <section className="mt-8 grid gap-5 sm:grid-cols-2">
-          <article className="border-t-2 border-teal-700 bg-white p-5">
+        <section className="motion-stagger mt-8 grid gap-5 sm:grid-cols-2">
+          <article className="motion-rise hover-lift rounded-2xl border border-white border-t-4 border-t-teal-500 bg-white/90 p-5 shadow-sm">
             <h2 className="text-sm font-semibold text-slate-500">Strongest category</h2>
             <p className="mt-2 text-xl font-semibold">{strongest?.category ?? 'Not available'}</p>
             {strongest && <p className="mt-1 text-sm text-slate-600">{strongest.correct} of {strongest.total} correct ({strongest.percentage}%)</p>}
           </article>
-          <article className="border-t-2 border-amber-600 bg-white p-5">
+          <article className="motion-rise hover-lift rounded-2xl border border-white border-t-4 border-t-amber-500 bg-white/90 p-5 shadow-sm">
             <h2 className="text-sm font-semibold text-slate-500">Priority category</h2>
             <p className="mt-2 text-xl font-semibold">{weakest?.category ?? 'Not available'}</p>
             {weakest && <p className="mt-1 text-sm text-slate-600">{weakest.correct} of {weakest.total} correct ({weakest.percentage}%)</p>}
           </article>
         </section>
 
-        <section className="mt-8 bg-white p-5 sm:p-7">
+        <section className="motion-rise mt-8 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
           <div className="border-b border-slate-200 pb-4">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Paper review</p>
             <h2 className="mt-1 text-lg font-semibold">Questions and your answers</h2>
             <p className="mt-1 text-sm text-slate-500">Review each question, your selected answer, and the correct answer.</p>
           </div>
           {reviewQuestions.length ? (
-            <ol className="divide-y divide-slate-100">
+            <ol className="motion-stagger mt-4 space-y-3">
               {reviewQuestions.map((question, index) => {
                 const options = [
                   ['A', question.option_a],
@@ -239,10 +240,10 @@ export default function ResultsDashboard({
                   ['D', question.option_d],
                 ] as const
                 return (
-                  <li key={question.id} className="py-5">
+                  <li key={question.id} className="motion-rise rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white to-slate-50/70 p-4 sm:p-5">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <p className="font-semibold leading-6">{index + 1}. {question.question_text}</p>
-                      <span className={`shrink-0 px-2 py-1 text-xs font-bold ${question.is_correct ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>
+                      <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${question.is_correct ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>
                         {question.is_correct ? 'Correct' : 'Review'}
                       </span>
                     </div>
@@ -252,10 +253,10 @@ export default function ResultsDashboard({
                         const isCorrectAnswer = letter === question.correct_option
                         const isSelected = letter === question.selected_option
                         return (
-                          <p key={letter} className={`border px-3 py-2 text-sm leading-5 ${
-                            isCorrectAnswer ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
-                              : isSelected ? 'border-rose-300 bg-rose-50 text-rose-950'
-                                : 'border-slate-200 text-slate-600'
+                          <p key={letter} className={`rounded-xl border px-3 py-3 text-sm leading-5 ${
+                            isCorrectAnswer ? 'border-emerald-300 bg-emerald-50 text-emerald-950 shadow-sm shadow-emerald-900/5'
+                              : isSelected ? 'border-rose-300 bg-rose-50 text-rose-950 shadow-sm shadow-rose-900/5'
+                                : 'border-slate-200 bg-white text-slate-600'
                           }`}>
                             <span className="font-semibold">{letter}.</span> {text}
                             {isSelected && <span className="ml-2 text-xs font-bold uppercase">Your answer</span>}
@@ -273,16 +274,16 @@ export default function ResultsDashboard({
           )}
         </section>
 
-        <section className="mt-8">
+        <section className="motion-rise mt-8">
           <div className="border-b border-slate-200 pb-4">
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-teal-800"><GraduationCap size={15} />Personalized learning plan</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight">Recommended courses</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Courses are ordered around your lower-performing categories. Links and availability should be checked on the provider website.</p>
           </div>
           {recommendations.length ? (
-            <div className="mt-5 grid gap-4 lg:grid-cols-3">
+            <div className="motion-stagger mt-5 grid gap-4 lg:grid-cols-3">
               {recommendations.map((course) => (
-                <article key={`${course.category}-${course.title}`} className="flex min-h-72 flex-col border-t-4 border-teal-700 bg-white p-5 shadow-sm">
+                <article key={`${course.category}-${course.title}`} className="motion-rise hover-lift flex min-h-72 flex-col rounded-2xl border border-white border-t-4 border-t-indigo-500 bg-white/95 p-5 shadow-sm">
                   <div className="flex items-start justify-between gap-3">
                     <span className="text-xs font-bold uppercase tracking-wider text-teal-800">{course.category}</span>
                     <span className="text-xs font-semibold text-slate-500">{course.priorityScore}% score</span>
@@ -307,14 +308,14 @@ export default function ResultsDashboard({
         </section>
 
         {benchmark?.top_candidates?.length ? (
-          <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <section className="motion-rise mt-8 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-700">Formal benchmark</p>
             <h2 className="mt-1 text-lg font-semibold">Participant leaderboard</h2>
             <p className="mt-1 text-sm text-slate-500">One primary formal score per student. Participant IDs are pseudonymous.</p>
             <div className="mt-5 divide-y divide-slate-100">
               {benchmark.top_candidates.map((candidate) => (
-                <div key={candidate.anonymous_id} className="grid grid-cols-[3rem_1fr_5rem] items-center py-3 text-sm">
-                  <span className="font-semibold text-slate-400">#{candidate.rank}</span>
+                <div key={candidate.anonymous_id} className={`grid grid-cols-[3rem_1fr_5rem] items-center rounded-xl px-3 py-3 text-sm ${candidate.rank === 1 ? 'bg-amber-50/80' : ''}`}>
+                  <span className={`font-semibold ${candidate.rank === 1 ? 'text-amber-700' : 'text-slate-400'}`}>#{candidate.rank}</span>
                   <span className="font-medium">{candidate.anonymous_id}</span>
                   <span className="text-right font-semibold">{candidate.percentage}%</span>
                 </div>
@@ -323,26 +324,26 @@ export default function ResultsDashboard({
           </section>
         ) : null}
 
-        <section className="mt-8 border border-slate-200 bg-white p-5 sm:p-7">
+        <section className="motion-rise mt-8 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Research preview</p>
               <h2 className="mt-2 text-lg font-semibold">Demo benchmark data</h2>
             </div>
-            <button type="button" onClick={() => setShowDemo((value) => !value)} className="min-h-10 border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:border-teal-700 hover:text-teal-900">
+            <button type="button" onClick={() => setShowDemo((value) => !value)} className="min-h-10 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50">
               {showDemo ? 'Hide demo preview' : 'Show demo preview'}
             </button>
           </div>
           {showDemo && (
             <>
-              <p className="mt-4 border-l-2 border-amber-600 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+              <p className="motion-rise mt-4 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-3 text-sm leading-6 text-amber-950">
                 Illustrative preview only: these anonymized profiles are not app participant records and must not be reported as research findings.
               </p>
-              <div className="mt-5 grid gap-3 sm:grid-cols-5">
+              <div className="motion-stagger mt-5 grid gap-3 sm:grid-cols-5">
                 {demoParticipants.map((participant) => (
-                  <article key={participant.anonymousId} className="border border-slate-200 p-4">
+                  <article key={participant.anonymousId} className="motion-rise hover-lift rounded-xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/60 p-4">
                     <p className="text-xs font-medium text-slate-500">{participant.anonymousId}</p>
-                    <p className="mt-2 text-2xl font-semibold">{participant.percentage}%</p>
+                    <p className="mt-2 text-2xl font-semibold text-indigo-900">{participant.percentage}%</p>
                   </article>
                 ))}
               </div>

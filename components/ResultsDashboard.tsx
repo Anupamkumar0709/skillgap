@@ -18,11 +18,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  PolarAngleAxis,
-  PolarGrid,
-  PolarRadiusAxis,
-  Radar,
-  RadarChart,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -79,11 +75,11 @@ export default function ResultsDashboard({
   const percentage = Math.round((score / questionLimit) * 100)
   const strongest = [...categories].sort((a, b) => b.percentage - a.percentage)[0]
   const weakest = [...categories].sort((a, b) => a.percentage - b.percentage)[0]
-  const comparisonData = [
-    { name: 'You', percentage },
-    { name: 'App average', percentage: benchmark?.average_percentage ?? 0 },
-    { name: 'Best candidate', percentage: benchmark?.highest_percentage ?? 100 },
-  ]
+  const comparisonData = benchmark ? [
+    { name: 'Your score', percentage },
+    { name: 'Participant average', percentage: benchmark.average_percentage ?? 0 },
+    { name: 'Top participant', percentage: benchmark.highest_percentage ?? 0 },
+  ] : []
 
   return (
     <main className="min-h-screen bg-slate-50 px-5 py-8 text-slate-950 sm:px-8 sm:py-10">
@@ -97,96 +93,121 @@ export default function ResultsDashboard({
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
               <BarChart3 size={15} />Assessment results
             </p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Your skill profile</h1>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Your performance report</h1>
+            <p className="mt-2 text-sm text-slate-500">A detailed view of this attempt and your skill development priorities.</p>
           </div>
-          <span className="border border-slate-300 bg-white px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+          <span className={`rounded-full px-3 py-1.5 text-xs font-bold uppercase tracking-wider ${attemptType === 'formal' ? 'bg-teal-100 text-teal-900' : 'bg-slate-200 text-slate-700'}`}>
             {attemptType} attempt
           </span>
         </header>
 
-        <section className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <article className="border-l-4 border-teal-700 bg-white p-5">
-            <p className="text-sm font-medium text-slate-500">Overall score</p>
-            <p className="mt-2 text-4xl font-semibold tracking-tight">{score}<span className="ml-1 text-lg text-slate-400">/ {questionLimit}</span></p>
-            <p className="mt-2 text-sm font-semibold text-teal-800">{percentage}%</p>
+        <section className="mt-7 grid gap-4 xl:grid-cols-[1.05fr_1.95fr]">
+          <article className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 p-6 text-white shadow-xl shadow-slate-900/10 sm:p-8">
+            <div aria-hidden="true" className="absolute -right-16 -top-20 size-64 rounded-full bg-teal-400/10 blur-3xl" />
+            <div className="relative flex h-full flex-col justify-between gap-8 sm:flex-row sm:items-center xl:flex-col xl:items-start">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-200">Overall result</p>
+                <p className="mt-4 text-5xl font-semibold tracking-tight sm:text-6xl">
+                  {score}<span className="ml-2 text-2xl font-medium text-slate-400">/ {questionLimit}</span>
+                </p>
+                <p className="mt-3 text-sm text-slate-300">Correct answers on this assessment</p>
+              </div>
+              <div
+                role="img"
+                aria-label={`${percentage}% correct`}
+                className="grid size-32 shrink-0 place-items-center rounded-full p-2 shadow-lg shadow-black/20 sm:size-36"
+                style={{ background: `conic-gradient(#5eead4 ${percentage}%, rgba(255,255,255,0.13) ${percentage}% 100%)` }}
+              >
+                <div className="grid size-full place-items-center rounded-full bg-slate-950 text-center">
+                  <div><p className="text-3xl font-semibold">{percentage}%</p><p className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400">score</p></div>
+                </div>
+              </div>
+            </div>
           </article>
-          <article className="border-l-4 border-amber-600 bg-white p-5">
-            <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Award size={15} />App ranking</p>
-            <p className="mt-2 text-4xl font-semibold tracking-tight">{benchmark?.your_rank ?? '—'}<span className="ml-1 text-lg text-slate-400">rank</span></p>
-            <p className="mt-2 text-sm text-slate-600">{benchmark ? `${benchmark.participant_count} formal participants` : 'Available after formal benchmark data is added'}</p>
-          </article>
-          <article className="border-l-4 border-sky-600 bg-white p-5">
-            <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Gauge size={15} />Percentile</p>
-            <p className="mt-2 text-4xl font-semibold tracking-tight">{benchmark?.your_percentile ?? '—'}<span className="text-lg text-slate-400">{benchmark ? 'th' : ''}</span></p>
-            <p className="mt-2 text-sm text-slate-600">Relative to completed formal attempts</p>
-          </article>
-          <article className="border-l-4 border-violet-600 bg-white p-5">
-            <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Users size={15} />App average</p>
-            <p className="mt-2 text-4xl font-semibold tracking-tight">{benchmark?.average_percentage?.toFixed(1) ?? '—'}<span className="text-lg text-slate-400">{benchmark ? '%' : ''}</span></p>
-            <p className="mt-2 text-sm text-slate-600">Best: {benchmark?.highest_percentage?.toFixed(1) ?? '—'}{benchmark ? '%' : ''}</p>
-          </article>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Award size={16} className="text-amber-700" />Your rank</p>
+              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `#${benchmark.your_rank}` : '—'}</p>
+              <p className="mt-2 text-sm text-slate-500">
+                {benchmark ? `Among ${benchmark.participant_count} students` : attemptType === 'practice' ? 'Practice attempts are not ranked' : 'No eligible formal cohort is available'}
+              </p>
+            </article>
+            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Gauge size={16} className="text-sky-700" />Percentile</p>
+              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `${benchmark.your_percentile}%` : '—'}</p>
+              <p className="mt-2 text-sm text-slate-500">{benchmark ? 'Compared with other students' : 'Available for formal attempts'}</p>
+            </article>
+            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Users size={16} className="text-violet-700" />Student average</p>
+              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `${benchmark.average_percentage?.toFixed(1)}%` : '—'}</p>
+              <p className="mt-2 text-sm text-slate-500">Formal benchmark average</p>
+            </article>
+            <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><BarChart3 size={16} className="text-teal-700" />Top score</p>
+              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `${benchmark.highest_percentage?.toFixed(1)}%` : '—'}</p>
+              <p className="mt-2 text-sm text-slate-500">Highest formal participant score</p>
+            </article>
+          </div>
         </section>
 
         {attemptType === 'practice' && (
-          <p className="mt-5 border-l-2 border-sky-700 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-950">
-            Practice results are shown for learning. They are not included in formal app rankings.
+          <p className="mt-5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-950">
+            Practice results are for learning and are excluded from formal rankings and research comparisons.
           </p>
         )}
 
-        <section className="mt-8 grid gap-8 border-y border-slate-200 bg-white p-5 sm:p-7 lg:grid-cols-2">
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold">Category profile</h2>
+        <section className="mt-8 grid gap-5 lg:grid-cols-2">
+          <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <div className="flex items-end justify-between gap-3 border-b border-slate-100 pb-4">
+              <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-teal-800">Skill profile</p><h2 className="mt-1 text-lg font-semibold">Category performance</h2></div>
+              <span className="text-xs text-slate-400">Percent correct</span>
+            </div>
             {categories.length ? (
-              <ResponsiveContainer width="100%" height={320}>
-                <RadarChart data={categories} outerRadius="70%">
-                  <PolarGrid stroke="#cbd5d1" />
-                  <PolarAngleAxis dataKey="category" tick={{ fill: '#334155', fontSize: 11 }} />
-                  <PolarRadiusAxis domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 10 }} />
-                  <Radar name="Correct (%)" dataKey="percentage" stroke="#0f766e" fill="#0f766e" fillOpacity={0.32} />
-                  <Tooltip formatter={(value) => [`${value}%`, 'Correct']} />
-                </RadarChart>
-              </ResponsiveContainer>
-            ) : <p className="mt-6 text-sm text-slate-600">Category scores are not available.</p>}
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold">Score comparison</h2>
-            <ResponsiveContainer width="100%" height={320}>
-              <BarChart data={comparisonData} margin={{ top: 12, right: 12, left: -18, bottom: 12 }}>
-                <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                <XAxis dataKey="name" tick={{ fill: '#475569', fontSize: 10 }} />
-                <YAxis domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 10 }} />
-                <Tooltip formatter={(value) => [`${value}%`, 'Score']} />
-                <Bar dataKey="percentage" fill="#b45309" radius={[3, 3, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </section>
-
-        <section className="mt-8 bg-white p-5 sm:p-7">
-          <div className="flex items-end justify-between gap-4 border-b border-slate-200 pb-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Full breakdown</p>
-              <h2 className="mt-1 text-lg font-semibold">Category performance</h2>
-            </div>
-            <div className="text-right text-sm text-slate-500">
-              <p>{strongest?.percentage ?? 0}% strongest</p>
-              <p>{weakest?.percentage ?? 0}% priority</p>
-            </div>
-          </div>
-          <div className="divide-y divide-slate-100">
-            {categories.map((category) => (
-              <div key={category.category} className="grid gap-3 py-4 sm:grid-cols-[14rem_1fr_6rem] sm:items-center">
-                <div>
-                  <p className="font-semibold">{category.category}</p>
-                  <p className="mt-1 text-xs text-slate-500">{category.correct} of {category.total} correct</p>
-                </div>
-                <div className="h-2 overflow-hidden bg-slate-100">
-                  <div className="h-full bg-teal-700" style={{ width: `${category.percentage}%` }} />
-                </div>
-                <p className="text-right text-lg font-semibold">{category.percentage}%</p>
+              <div className="mt-2 divide-y divide-slate-100">
+                {categories.map((category) => (
+                  <div key={category.category} className="py-4">
+                    <div className="mb-2 flex items-baseline justify-between gap-3">
+                      <span className="text-sm font-medium text-slate-700">{category.category}</span>
+                      <span className="shrink-0 text-sm font-semibold text-slate-900">{category.correct}/{category.total} <span className="text-slate-500">· {category.percentage}%</span></span>
+                    </div>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                      <div className={`h-full rounded-full transition-all ${category.percentage >= 70 ? 'bg-teal-600' : category.percentage >= 40 ? 'bg-amber-500' : 'bg-rose-500'}`} style={{ width: `${category.percentage}%` }} />
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            ) : <p className="mt-6 text-sm text-slate-600">Category scores are not available.</p>}
+          </article>
+          <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <div className="flex items-end justify-between gap-3 border-b border-slate-100 pb-4">
+              <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-700">Benchmark</p><h2 className="mt-1 text-lg font-semibold">How your score compares</h2></div>
+              {benchmark && <span className="text-xs text-slate-400">{benchmark.participant_count} students</span>}
+            </div>
+            {benchmark ? (
+              <>
+                <ResponsiveContainer width="100%" height={300}>
+                  <BarChart data={comparisonData} margin={{ top: 20, right: 12, left: -18, bottom: 12 }}>
+                    <CartesianGrid vertical={false} stroke="#e2e8f0" />
+                    <XAxis dataKey="name" tick={{ fill: '#475569', fontSize: 11 }} />
+                    <YAxis domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 10 }} />
+                    <Tooltip formatter={(value) => [`${value}%`, 'Score']} />
+                    <Bar dataKey="percentage" radius={[6, 6, 0, 0]}>
+                      {comparisonData.map((entry) => <Cell key={entry.name} fill={entry.name === 'Your score' ? '#0f766e' : entry.name === 'Participant average' ? '#64748b' : '#d97706'} />)}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+                <p className="text-xs leading-5 text-slate-500">Cohort uses one primary formal result per student; tied scores share a rank.</p>
+              </>
+            ) : (
+              <div className="mt-5 flex min-h-56 flex-col items-center justify-center rounded-xl bg-slate-50 px-6 text-center">
+                <Users size={24} className="text-slate-400" />
+                <p className="mt-3 font-semibold text-slate-800">No formal comparison for this attempt</p>
+                <p className="mt-1 max-w-sm text-sm leading-6 text-slate-500">
+                  {attemptType === 'practice' ? 'Practice attempts are intentionally kept separate from research rankings.' : 'A comparison appears when your completed formal attempt is included in the participant cohort.'}
+                </p>
+              </div>
+            )}
+          </article>
         </section>
 
         <section className="mt-8 grid gap-5 sm:grid-cols-2">
@@ -286,13 +307,14 @@ export default function ResultsDashboard({
         </section>
 
         {benchmark?.top_candidates?.length ? (
-          <section className="mt-8 border-y border-slate-200 bg-white p-5 sm:p-7">
-            <h2 className="text-lg font-semibold">Top formal candidates</h2>
-            <p className="mt-1 text-sm text-slate-500">Anonymized ranking from completed formal assessments.</p>
+          <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-700">Formal benchmark</p>
+            <h2 className="mt-1 text-lg font-semibold">Participant leaderboard</h2>
+            <p className="mt-1 text-sm text-slate-500">One primary formal score per student. Participant IDs are pseudonymous.</p>
             <div className="mt-5 divide-y divide-slate-100">
-              {benchmark.top_candidates.map((candidate, index) => (
+              {benchmark.top_candidates.map((candidate) => (
                 <div key={candidate.anonymous_id} className="grid grid-cols-[3rem_1fr_5rem] items-center py-3 text-sm">
-                  <span className="font-semibold text-slate-400">#{index + 1}</span>
+                  <span className="font-semibold text-slate-400">#{candidate.rank}</span>
                   <span className="font-medium">{candidate.anonymous_id}</span>
                   <span className="text-right font-semibold">{candidate.percentage}%</span>
                 </div>

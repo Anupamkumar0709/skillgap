@@ -11,8 +11,29 @@ type AssessmentResult = {
   score: number | null
   question_limit: number
   question_ids: string[]
+  completed_at: string | null
   category_scores: Record<string, { correct: number; total: number }>
   attempt_type: 'practice' | 'formal'
+}
+
+type BenchmarkAssessment = {
+  id: string
+  user_id: string
+  score: number | null
+  question_limit: number
+  completed_at: string | null
+}
+
+type BenchmarkProfile = {
+  id: string
+  pseudonymous_participant_code: string | null
+}
+
+type RankedParticipant = {
+  id: string
+  anonymous_id: string
+  percentage: number
+  completed_at: string | null
 }
 
 type AssessmentResponse = {
@@ -42,7 +63,7 @@ export type BenchmarkData = {
   highest_percentage: number | null
   your_rank: number | null
   your_percentile: number | null
-  top_candidates: { anonymous_id: string; percentage: number }[]
+  top_candidates: { anonymous_id: string; percentage: number; rank: number }[]
 }
 
 export default async function ResultsPage({ params }: PageProps<'/results/[assessmentId]'>) {
@@ -53,7 +74,7 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
 
   const db = dynamicSupabase(supabase)
   const { data, error } = await db.from('assessments')
-    .select('id, status, score, question_limit, question_ids, category_scores, attempt_type')
+    .select('id, status, score, question_limit, question_ids, category_scores, attempt_type, completed_at')
     .eq('id', assessmentId).eq('user_id', user.id).maybeSingle()
   throwOnError(error)
   const assessment = data as AssessmentResult | null
@@ -73,10 +94,10 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
   throwOnError(responseError)
   const responses = (responseData ?? []) as AssessmentResponse[]
 
+  const adminDb = dynamicSupabase(createAdminClient() as never)
   let reviewQuestions: ReviewQuestion[] = []
   if (assessment.question_ids?.length && responses.length) {
-    const questionDb = dynamicSupabase(createAdminClient() as never)
-    const { data: questionData, error: questionError } = await questionDb.from('mcq_questions')
+    const { data: questionData, error: questionError } = await adminDb.from('mcq_questions')
       .select('id, category, question_text, option_a, option_b, option_c, option_d, correct_option')
       .in('id', assessment.question_ids)
     throwOnError(questionError)
@@ -91,9 +112,80 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
 
   let benchmark: BenchmarkData | null = null
   if (assessment.attempt_type === 'formal') {
-    const benchmarkResult = await db.rpc('get_assessment_benchmark', { assessment_id_input: assessmentId })
-    if (!benchmarkResult.error && benchmarkResult.data) {
-      benchmark = benchmarkResult.data as BenchmarkData
+    const [profilesResult, assessmentsResult] = await Promise.all([
+      adminDb.from('profiles').select('id, pseudonymous_participant_code').eq('role', 'student'),
+      adminDb.from('assessments')
+        .select('id, user_id, score, question_limit, completed_at')
+        .eq('status', 'completed')
+        .eq('attempt_type', 'formal')
+        .eq('is_primary_research_attempt', true),
+    ])
+    throwOnError(profilesResult.error)
+    throwOnError(assessmentsResult.error)
+
+    const profiles = (profilesResult.data ?? []) as BenchmarkProfile[]
+    const studentIds = new Set(profiles.map((profile) => profile.id))
+    const primaryAttemptByStudent = new Map(
+      ((assessmentsResult.data ?? []) as BenchmarkAssessment[])
+        .filter((attempt) =>
+          studentIds.has(attempt.user_id)
+          && attempt.score !== null
+          && Number.isFinite(attempt.score)
+          && attempt.question_limit > 0,
+        )
+        .map((attempt) => [attempt.user_id, attempt]),
+    )
+    const participants: RankedParticipant[] = []
+    for (const profile of profiles) {
+      const attempt = profile.id === user.id
+        ? {
+            id: assessment.id,
+            user_id: user.id,
+            score: assessment.score,
+            question_limit: assessment.question_limit,
+            completed_at: assessment.completed_at,
+          }
+        : primaryAttemptByStudent.get(profile.id)
+      if (!attempt || attempt.score === null) continue
+      participants.push({
+        id: profile.id,
+        anonymous_id: profile.pseudonymous_participant_code?.trim()
+          || `Participant-${profile.id.slice(0, 6).toUpperCase()}`,
+        percentage: (attempt.score / attempt.question_limit) * 100,
+        completed_at: attempt.completed_at,
+      })
+    }
+
+    participants.sort((a, b) =>
+      b.percentage - a.percentage
+      || (a.completed_at ?? '').localeCompare(b.completed_at ?? '')
+      || a.id.localeCompare(b.id),
+    )
+
+    const yourParticipant = participants.find((participant) => participant.id === user.id)
+    if (yourParticipant && participants.length) {
+      const lowerScores = participants.filter((participant) => participant.percentage < yourParticipant.percentage).length
+      const tiedScores = participants.filter((participant) => participant.percentage === yourParticipant.percentage).length
+      const higherScores = participants.filter((participant) => participant.percentage > yourParticipant.percentage).length
+      const rank = higherScores + 1
+      const percentile = participants.length === 1
+        ? 100
+        : ((lowerScores + (tiedScores - 1) / 2) / (participants.length - 1)) * 100
+      const topCandidates = participants.slice(0, 5).map((participant) => ({
+        anonymous_id: participant.anonymous_id,
+        percentage: Math.round(participant.percentage * 10) / 10,
+        rank: participants.filter((candidate) => candidate.percentage > participant.percentage).length + 1,
+      }))
+      benchmark = {
+        participant_count: participants.length,
+        average_percentage: Math.round(
+          (participants.reduce((total, participant) => total + participant.percentage, 0) / participants.length) * 10,
+        ) / 10,
+        highest_percentage: Math.round(participants[0].percentage * 10) / 10,
+        your_rank: rank,
+        your_percentile: Math.round(percentile * 10) / 10,
+        top_candidates: topCandidates,
+      }
     }
   }
 

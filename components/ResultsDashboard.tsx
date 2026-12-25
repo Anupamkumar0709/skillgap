@@ -1,0 +1,273 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import {
+  ArrowLeft,
+  Award,
+  BarChart3,
+  BookOpen,
+  Clock3,
+  ExternalLink,
+  Gauge,
+  GraduationCap,
+  Layers3,
+  Users,
+} from 'lucide-react'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import type { CourseRecommendation } from '@/lib/course-recommendations'
+import type { BenchmarkData } from '@/app/results/[assessmentId]/page'
+
+export type CategoryResult = { category: string; correct: number; total: number; percentage: number }
+
+type ResultsDashboardProps = {
+  score: number
+  questionLimit: number
+  categories: CategoryResult[]
+  benchmark: BenchmarkData | null
+  recommendations: (CourseRecommendation & { priorityScore: number })[]
+  attemptType: 'practice' | 'formal'
+}
+
+const demoParticipants = [
+  { anonymousId: 'Public sample A', percentage: 92 },
+  { anonymousId: 'Public sample B', percentage: 84 },
+  { anonymousId: 'Public sample C', percentage: 76 },
+  { anonymousId: 'Public sample D', percentage: 68 },
+  { anonymousId: 'Public sample E', percentage: 60 },
+]
+
+const disclaimer = 'This result reflects performance on a scenario-based assessment, not a complete measure of real-world employability. App rankings cover completed formal assessments and are associational, not causal.'
+
+export default function ResultsDashboard({
+  score,
+  questionLimit,
+  categories,
+  benchmark,
+  recommendations,
+  attemptType,
+}: ResultsDashboardProps) {
+  const [showDemo, setShowDemo] = useState(false)
+  const percentage = Math.round((score / questionLimit) * 100)
+  const strongest = [...categories].sort((a, b) => b.percentage - a.percentage)[0]
+  const weakest = [...categories].sort((a, b) => a.percentage - b.percentage)[0]
+  const comparisonData = [
+    { name: 'You', percentage },
+    { name: 'App average', percentage: benchmark?.average_percentage ?? 0 },
+    { name: 'Best candidate', percentage: benchmark?.highest_percentage ?? 100 },
+  ]
+
+  return (
+    <main className="min-h-screen bg-slate-50 px-5 py-8 text-slate-950 sm:px-8 sm:py-10">
+      <div className="mx-auto max-w-6xl">
+        <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-teal-800">
+          <ArrowLeft size={16} />Workspace
+        </Link>
+
+        <header className="mt-7 flex flex-wrap items-end justify-between gap-5 border-b border-slate-200 pb-6">
+          <div>
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-teal-800">
+              <BarChart3 size={15} />Assessment results
+            </p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Your skill profile</h1>
+          </div>
+          <span className="border border-slate-300 bg-white px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-600">
+            {attemptType} attempt
+          </span>
+        </header>
+
+        <section className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <article className="border-l-4 border-teal-700 bg-white p-5">
+            <p className="text-sm font-medium text-slate-500">Overall score</p>
+            <p className="mt-2 text-4xl font-semibold tracking-tight">{score}<span className="ml-1 text-lg text-slate-400">/ {questionLimit}</span></p>
+            <p className="mt-2 text-sm font-semibold text-teal-800">{percentage}%</p>
+          </article>
+          <article className="border-l-4 border-amber-600 bg-white p-5">
+            <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Award size={15} />App ranking</p>
+            <p className="mt-2 text-4xl font-semibold tracking-tight">{benchmark?.your_rank ?? '—'}<span className="ml-1 text-lg text-slate-400">rank</span></p>
+            <p className="mt-2 text-sm text-slate-600">{benchmark ? `${benchmark.participant_count} formal participants` : 'Available after formal benchmark data is added'}</p>
+          </article>
+          <article className="border-l-4 border-sky-600 bg-white p-5">
+            <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Gauge size={15} />Percentile</p>
+            <p className="mt-2 text-4xl font-semibold tracking-tight">{benchmark?.your_percentile ?? '—'}<span className="text-lg text-slate-400">{benchmark ? 'th' : ''}</span></p>
+            <p className="mt-2 text-sm text-slate-600">Relative to completed formal attempts</p>
+          </article>
+          <article className="border-l-4 border-violet-600 bg-white p-5">
+            <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Users size={15} />App average</p>
+            <p className="mt-2 text-4xl font-semibold tracking-tight">{benchmark?.average_percentage?.toFixed(1) ?? '—'}<span className="text-lg text-slate-400">{benchmark ? '%' : ''}</span></p>
+            <p className="mt-2 text-sm text-slate-600">Best: {benchmark?.highest_percentage?.toFixed(1) ?? '—'}{benchmark ? '%' : ''}</p>
+          </article>
+        </section>
+
+        {attemptType === 'practice' && (
+          <p className="mt-5 border-l-2 border-sky-700 bg-sky-50 px-4 py-3 text-sm leading-6 text-sky-950">
+            Practice results are shown for learning. They are not included in formal app rankings.
+          </p>
+        )}
+
+        <section className="mt-8 grid gap-8 border-y border-slate-200 bg-white p-5 sm:p-7 lg:grid-cols-2">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold">Category profile</h2>
+            {categories.length ? (
+              <ResponsiveContainer width="100%" height={320}>
+                <RadarChart data={categories} outerRadius="70%">
+                  <PolarGrid stroke="#cbd5d1" />
+                  <PolarAngleAxis dataKey="category" tick={{ fill: '#334155', fontSize: 11 }} />
+                  <PolarRadiusAxis domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 10 }} />
+                  <Radar name="Correct (%)" dataKey="percentage" stroke="#0f766e" fill="#0f766e" fillOpacity={0.32} />
+                  <Tooltip formatter={(value) => [`${value}%`, 'Correct']} />
+                </RadarChart>
+              </ResponsiveContainer>
+            ) : <p className="mt-6 text-sm text-slate-600">Category scores are not available.</p>}
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold">Score comparison</h2>
+            <ResponsiveContainer width="100%" height={320}>
+              <BarChart data={comparisonData} margin={{ top: 12, right: 12, left: -18, bottom: 12 }}>
+                <CartesianGrid vertical={false} stroke="#e2e8f0" />
+                <XAxis dataKey="name" tick={{ fill: '#475569', fontSize: 10 }} />
+                <YAxis domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 10 }} />
+                <Tooltip formatter={(value) => [`${value}%`, 'Score']} />
+                <Bar dataKey="percentage" fill="#b45309" radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        <section className="mt-8 bg-white p-5 sm:p-7">
+          <div className="flex items-end justify-between gap-4 border-b border-slate-200 pb-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Full breakdown</p>
+              <h2 className="mt-1 text-lg font-semibold">Category performance</h2>
+            </div>
+            <div className="text-right text-sm text-slate-500">
+              <p>{strongest?.percentage ?? 0}% strongest</p>
+              <p>{weakest?.percentage ?? 0}% priority</p>
+            </div>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {categories.map((category) => (
+              <div key={category.category} className="grid gap-3 py-4 sm:grid-cols-[14rem_1fr_6rem] sm:items-center">
+                <div>
+                  <p className="font-semibold">{category.category}</p>
+                  <p className="mt-1 text-xs text-slate-500">{category.correct} of {category.total} correct</p>
+                </div>
+                <div className="h-2 overflow-hidden bg-slate-100">
+                  <div className="h-full bg-teal-700" style={{ width: `${category.percentage}%` }} />
+                </div>
+                <p className="text-right text-lg font-semibold">{category.percentage}%</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-8 grid gap-5 sm:grid-cols-2">
+          <article className="border-t-2 border-teal-700 bg-white p-5">
+            <h2 className="text-sm font-semibold text-slate-500">Strongest category</h2>
+            <p className="mt-2 text-xl font-semibold">{strongest?.category ?? 'Not available'}</p>
+            {strongest && <p className="mt-1 text-sm text-slate-600">{strongest.correct} of {strongest.total} correct ({strongest.percentage}%)</p>}
+          </article>
+          <article className="border-t-2 border-amber-600 bg-white p-5">
+            <h2 className="text-sm font-semibold text-slate-500">Priority category</h2>
+            <p className="mt-2 text-xl font-semibold">{weakest?.category ?? 'Not available'}</p>
+            {weakest && <p className="mt-1 text-sm text-slate-600">{weakest.correct} of {weakest.total} correct ({weakest.percentage}%)</p>}
+          </article>
+        </section>
+
+        <section className="mt-8">
+          <div className="border-b border-slate-200 pb-4">
+            <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-teal-800"><GraduationCap size={15} />Personalized learning plan</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight">Recommended courses</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Courses are ordered around your lower-performing categories. Links and availability should be checked on the provider website.</p>
+          </div>
+          {recommendations.length ? (
+            <div className="mt-5 grid gap-4 lg:grid-cols-3">
+              {recommendations.map((course) => (
+                <article key={`${course.category}-${course.title}`} className="flex min-h-72 flex-col border-t-4 border-teal-700 bg-white p-5 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-xs font-bold uppercase tracking-wider text-teal-800">{course.category}</span>
+                    <span className="text-xs font-semibold text-slate-500">{course.priorityScore}% score</span>
+                  </div>
+                  <h3 className="mt-4 text-lg font-semibold leading-6">{course.title}</h3>
+                  <p className="mt-2 text-sm text-slate-500">{course.provider}</p>
+                  <dl className="mt-4 grid grid-cols-2 gap-3 text-xs text-slate-600">
+                    <div className="flex items-center gap-2"><Clock3 size={14} /><dt className="sr-only">Duration</dt><dd>{course.duration}</dd></div>
+                    <div className="flex items-center gap-2"><Layers3 size={14} /><dt className="sr-only">Difficulty</dt><dd>{course.difficulty}</dd></div>
+                    <div className="flex items-center gap-2 sm:col-span-2"><BookOpen size={14} /><dt className="sr-only">Price</dt><dd>{course.price}</dd></div>
+                  </dl>
+                  <p className="mt-4 text-sm leading-6 text-slate-700"><strong>Why:</strong> {course.why}</p>
+                  <p className="mt-2 text-sm leading-6 text-slate-700"><strong>Outcome:</strong> {course.outcome}</p>
+                  <a href={course.url} target="_blank" rel="noreferrer" className="mt-auto inline-flex items-center gap-2 pt-5 text-sm font-semibold text-teal-800 hover:text-teal-950">
+                    View course <ExternalLink size={15} />
+                  </a>
+                  <p className="mt-2 text-[11px] text-slate-400">Source: {course.sourceLabel}</p>
+                </article>
+              ))}
+            </div>
+          ) : <p className="mt-5 border border-slate-200 bg-white p-5 text-sm text-slate-600">Course recommendations are unavailable until category scores are available.</p>}
+        </section>
+
+        {benchmark?.top_candidates?.length ? (
+          <section className="mt-8 border-y border-slate-200 bg-white p-5 sm:p-7">
+            <h2 className="text-lg font-semibold">Top formal candidates</h2>
+            <p className="mt-1 text-sm text-slate-500">Anonymized ranking from completed formal assessments.</p>
+            <div className="mt-5 divide-y divide-slate-100">
+              {benchmark.top_candidates.map((candidate, index) => (
+                <div key={candidate.anonymous_id} className="grid grid-cols-[3rem_1fr_5rem] items-center py-3 text-sm">
+                  <span className="font-semibold text-slate-400">#{index + 1}</span>
+                  <span className="font-medium">{candidate.anonymous_id}</span>
+                  <span className="text-right font-semibold">{candidate.percentage}%</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <section className="mt-8 border border-slate-200 bg-white p-5 sm:p-7">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Research preview</p>
+              <h2 className="mt-2 text-lg font-semibold">Demo benchmark data</h2>
+            </div>
+            <button type="button" onClick={() => setShowDemo((value) => !value)} className="min-h-10 border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:border-teal-700 hover:text-teal-900">
+              {showDemo ? 'Hide demo preview' : 'Show demo preview'}
+            </button>
+          </div>
+          {showDemo && (
+            <>
+              <p className="mt-4 border-l-2 border-amber-600 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+                Illustrative preview only: these anonymized profiles are not app participant records and must not be reported as research findings.
+              </p>
+              <div className="mt-5 grid gap-3 sm:grid-cols-5">
+                {demoParticipants.map((participant) => (
+                  <article key={participant.anonymousId} className="border border-slate-200 p-4">
+                    <p className="text-xs font-medium text-slate-500">{participant.anonymousId}</p>
+                    <p className="mt-2 text-2xl font-semibold">{participant.percentage}%</p>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+
+        <p className="mt-8 border-l-2 border-slate-400 bg-slate-100 px-4 py-3 text-sm leading-6 text-slate-700">{disclaimer}</p>
+        <Link className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 hover:text-teal-950" href="/dashboard">
+          <ArrowLeft size={15} />Return to workspace
+        </Link>
+      </div>
+    </main>
+  )
+}

@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Skill Gap Analyzer
 
-## Getting Started
+Skill Gap Analyzer is a Next.js and Supabase research platform for the P102 study:
 
-First, run the development server:
+**Impact of Digital Learning Platforms on Student Employability Skills**
 
-```bash
+The application supports informed consent, a structured digital-learning survey, standardized competency assessment, participant grouping, student results, administrator analytics, and pseudonymous CSV export.
+
+## Development
+
+```powershell
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Verification
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```powershell
+npm run lint
+npx tsc --noEmit
+npm run build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Copy `.env.example` to `.env.local` and provide a Supabase project URL and keys.
 
-## Learn More
+## Documentation
 
-To learn more about Next.js, take a look at the following resources:
+- [Project audit](docs/PROJECT_AUDIT.md)
+- [Implementation progress](docs/IMPLEMENTATION_PROGRESS.md)
+- [Research methodology](docs/RESEARCH_METHODOLOGY.md)
+- [Database schema](docs/DATABASE_SCHEMA.md)
+- [Data dictionary](docs/DATA_DICTIONARY.md)
+- [Statistical methods](docs/STATISTICAL_METHODS.md)
+- [Security and privacy](docs/SECURITY_AND_PRIVACY.md)
+- [Deployment guide](docs/DEPLOYMENT_GUIDE.md)
+- [Testing report](docs/TESTING_REPORT.md)
+- [Requirement traceability](docs/REQUIREMENT_TRACEABILITY.md)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Assessment outputs are assessment indicators, not validated workplace or hiring evaluations. Comparative findings are associational and must not be presented as causal evidence.

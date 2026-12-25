@@ -58,7 +58,7 @@ export default function Questionnaire({ assessmentId, questions, initialResponse
         setError(result.error)
         return
       }
-      router.push('/results')
+      router.push(`/results/${assessmentId}`)
     })
   }
 
@@ -94,7 +94,7 @@ export default function Questionnaire({ assessmentId, questions, initialResponse
           </div>
         </div>
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Assessment progress">
-          <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-teal-400 transition-all duration-700 ease-out" style={{ width: `${progress}%` }} />
+          <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-teal-400 transition-all duration-300 ease-out" style={{ width: `${progress}%` }} />
         </div>
         <div className="mt-3 flex gap-1.5" aria-hidden="true">
           {Array.from({ length: pageCount }, (_, index) => <span key={index} className={`h-1.5 flex-1 rounded-full transition-colors ${index <= step ? 'bg-indigo-500' : 'bg-slate-100'}`} />)}

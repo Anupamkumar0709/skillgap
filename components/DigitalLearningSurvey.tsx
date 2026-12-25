@@ -181,7 +181,7 @@ export default function DigitalLearningSurvey() {
         </header>
         <div className="mt-6 rounded-2xl border border-white bg-white/90 p-4 shadow-sm">
           <div className="flex items-center justify-between gap-3 text-xs font-semibold"><span className="text-slate-700">Section {step + 1} of {sections.length}</span><span className="text-indigo-700">{Math.round(((step + 1) / sections.length) * 100)}% complete</span></div>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-teal-400 transition-all duration-700" style={{ width: `${((step + 1) / sections.length) * 100}%` }} /></div>
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-teal-400 transition-all duration-300" style={{ width: `${((step + 1) / sections.length) * 100}%` }} /></div>
         </div>
         <div className="motion-rise mt-5 rounded-2xl border border-white bg-white/95 px-5 py-6 shadow-sm sm:px-7">{sections[step]}</div>
         {error && <p className="motion-rise mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">{error}</p>}

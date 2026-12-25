@@ -15,16 +15,6 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 import type { CourseRecommendation } from '@/lib/course-recommendations'
 import type { BenchmarkData } from '@/app/results/[assessmentId]/page'
 
@@ -186,17 +176,27 @@ export default function ResultsDashboard({
             </div>
             {benchmark ? (
               <>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={comparisonData} margin={{ top: 20, right: 12, left: -18, bottom: 12 }}>
-                    <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                    <XAxis dataKey="name" tick={{ fill: '#475569', fontSize: 11 }} />
-                    <YAxis domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 10 }} />
-                    <Tooltip formatter={(value) => [`${value}%`, 'Score']} />
-                    <Bar dataKey="percentage" radius={[6, 6, 0, 0]}>
-                      {comparisonData.map((entry) => <Cell key={entry.name} fill={entry.name === 'Your score' ? '#0f766e' : entry.name === 'Participant average' ? '#64748b' : '#d97706'} />)}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                <div className="mt-6 space-y-5" aria-label="Formal benchmark score comparison">
+                  {comparisonData.map((entry) => {
+                    const barColor = entry.name === 'Your score'
+                      ? 'bg-teal-600'
+                      : entry.name === 'Participant average'
+                        ? 'bg-indigo-500'
+                        : 'bg-amber-500'
+                    const value = Math.max(0, Math.min(entry.percentage, 100))
+                    return (
+                      <div key={entry.name}>
+                        <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+                          <span className="font-medium text-slate-700">{entry.name}</span>
+                          <span className="font-semibold tabular-nums text-slate-900">{entry.percentage.toFixed(1)}%</span>
+                        </div>
+                        <div className="h-3 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-label={entry.name} aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}>
+                          <div className={`h-full rounded-full transition-[width] duration-300 ease-out ${barColor}`} style={{ width: `${value}%` }} />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
                 <p className="text-xs leading-5 text-slate-500">Cohort uses one primary formal result per student; tied scores share a rank.</p>
               </>
             ) : (

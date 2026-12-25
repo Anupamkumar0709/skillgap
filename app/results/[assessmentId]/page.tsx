@@ -87,21 +87,37 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
     percentage: result.total ? Math.round((result.correct / result.total) * 100) : 0,
   })) satisfies CategoryResult[]
 
-  const { data: responseData, error: responseError } = await db.from('mcq_responses')
-    .select('question_id, selected_option, is_correct')
-    .eq('assessment_id', assessmentId)
-    .eq('user_id', user.id)
-  throwOnError(responseError)
-  const responses = (responseData ?? []) as AssessmentResponse[]
-
   const adminDb = dynamicSupabase(createAdminClient() as never)
+  const [responseResult, questionResult, profilesResult, assessmentsResult] = await Promise.all([
+    db.from('mcq_responses')
+      .select('question_id, selected_option, is_correct')
+      .eq('assessment_id', assessmentId)
+      .eq('user_id', user.id),
+    assessment.question_ids?.length
+      ? adminDb.from('mcq_questions')
+        .select('id, category, question_text, option_a, option_b, option_c, option_d, correct_option')
+        .in('id', assessment.question_ids)
+      : Promise.resolve({ data: [] as MCQQuestion[], error: null }),
+    assessment.attempt_type === 'formal'
+      ? adminDb.from('profiles').select('id, pseudonymous_participant_code').eq('role', 'student')
+      : Promise.resolve({ data: [] as BenchmarkProfile[], error: null }),
+    assessment.attempt_type === 'formal'
+      ? adminDb.from('assessments')
+        .select('id, user_id, score, question_limit, completed_at')
+        .eq('status', 'completed')
+        .eq('attempt_type', 'formal')
+        .eq('is_primary_research_attempt', true)
+      : Promise.resolve({ data: [] as BenchmarkAssessment[], error: null }),
+  ])
+  throwOnError(responseResult.error)
+  throwOnError(questionResult.error)
+  throwOnError(profilesResult.error)
+  throwOnError(assessmentsResult.error)
+
+  const responses = (responseResult.data ?? []) as AssessmentResponse[]
   let reviewQuestions: ReviewQuestion[] = []
   if (assessment.question_ids?.length && responses.length) {
-    const { data: questionData, error: questionError } = await adminDb.from('mcq_questions')
-      .select('id, category, question_text, option_a, option_b, option_c, option_d, correct_option')
-      .in('id', assessment.question_ids)
-    throwOnError(questionError)
-    const questionMap = new Map(((questionData ?? []) as MCQQuestion[]).map((question) => [question.id, question]))
+    const questionMap = new Map(((questionResult.data ?? []) as MCQQuestion[]).map((question) => [question.id, question]))
     const responseMap = new Map(responses.map((response) => [response.question_id, response]))
     reviewQuestions = assessment.question_ids.flatMap((questionId) => {
       const question = questionMap.get(questionId)
@@ -112,17 +128,6 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
 
   let benchmark: BenchmarkData | null = null
   if (assessment.attempt_type === 'formal') {
-    const [profilesResult, assessmentsResult] = await Promise.all([
-      adminDb.from('profiles').select('id, pseudonymous_participant_code').eq('role', 'student'),
-      adminDb.from('assessments')
-        .select('id, user_id, score, question_limit, completed_at')
-        .eq('status', 'completed')
-        .eq('attempt_type', 'formal')
-        .eq('is_primary_research_attempt', true),
-    ])
-    throwOnError(profilesResult.error)
-    throwOnError(assessmentsResult.error)
-
     const profiles = (profilesResult.data ?? []) as BenchmarkProfile[]
     const studentIds = new Set(profiles.map((profile) => profile.id))
     const primaryAttemptByStudent = new Map(

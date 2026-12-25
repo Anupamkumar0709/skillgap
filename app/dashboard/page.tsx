@@ -65,7 +65,7 @@ export default async function DashboardPage() {
           <div aria-hidden="true" className="motion-float absolute bottom-[-5rem] right-1/3 size-48 rounded-full bg-teal-300/10 blur-3xl" />
           <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <div><p className="flex items-center gap-2 text-sm font-semibold text-teal-200"><Sparkles size={16} />Your student workspace</p><h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Welcome back, {displayName}</h1><p className="mt-2 max-w-xl text-sm leading-6 text-indigo-100">Every attempt is a step forward. Review your progress, explore your strengths, and decide what to learn next.</p></div>
-            {profile?.consent_given && <Link href={hasSurvey ? '/assessment/setup' : '/survey'} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-indigo-800 shadow-lg shadow-indigo-950/20 transition hover:-translate-y-0.5 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-indigo-900"><Sparkles size={17} />{hasSurvey ? 'Start a new assessment' : 'Complete learning survey'}<ArrowRight size={16} /></Link>}
+            {profile?.consent_given && <Link href={hasSurvey ? '/assessment/setup' : '/survey'} prefetch className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-indigo-800 shadow-lg shadow-indigo-950/20 transition hover:-translate-y-0.5 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-indigo-900"><Sparkles size={17} />{hasSurvey ? 'Start a new assessment' : 'Complete learning survey'}<ArrowRight size={16} /></Link>}
           </div>
         </div>
         {profile?.consent_given ? (
@@ -97,7 +97,7 @@ export default async function DashboardPage() {
                         </div>
                         <p className="mt-1 text-sm text-slate-500">{formatAssessmentDate(assessment.completed_at)} · Score {assessment.score ?? '—'}/{assessment.question_limit}</p>
                       </div>
-                      <Link href={`/results/${assessment.id}`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50">
+                      <Link href={`/results/${assessment.id}`} prefetch={index === 0} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50">
                         Review paper <ArrowRight size={15} />
                       </Link>
                     </article>

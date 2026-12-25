@@ -53,8 +53,15 @@ export async function submitMCQAssessment(
   }
 
   const db = dynamicSupabase(createAdminClient() as never)
-  const { data: assessmentData, error: assessmentError } = await db.from('assessments')
-    .select('id, status, question_ids, question_limit, attempt_type').eq('id', assessmentId).eq('user_id', authorized.user.id).maybeSingle()
+  const [assessmentResult, questionResult] = await Promise.all([
+    db.from('assessments')
+      .select('id, status, question_ids, question_limit, attempt_type')
+      .eq('id', assessmentId)
+      .eq('user_id', authorized.user.id)
+      .maybeSingle(),
+    db.from('mcq_questions').select('id, category, correct_option').order('category').order('id'),
+  ])
+  const { data: assessmentData, error: assessmentError } = assessmentResult
   if (assessmentError) return { error: assessmentError.message }
   const assessment = assessmentData as { id: string; status: string; question_ids: string[]; question_limit: number; attempt_type: 'practice' | 'formal' } | null
   if (!assessment) return { error: 'Assessment not found.' }
@@ -63,8 +70,7 @@ export async function submitMCQAssessment(
     return { error: 'The selected question set is invalid. Please start a new assessment.' }
   }
 
-  const { data: questionData, error: questionError } = await db.from('mcq_questions')
-    .select('id, category, correct_option').order('category').order('id')
+  const { data: questionData, error: questionError } = questionResult
   if (questionError) return { error: questionError.message }
   const questionMap = new Map(((questionData ?? []) as MCQQuestion[]).map((question) => [question.id, question]))
   const questions = assessment.question_ids.map((id) => questionMap.get(id)).filter((question): question is MCQQuestion => Boolean(question))

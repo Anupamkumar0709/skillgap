@@ -16,12 +16,24 @@ npm run dev
 ## Verification
 
 ```powershell
+npm test
+npm run validate:question-bank
 npm run lint
 npx tsc --noEmit
 npm run build
 ```
 
 Copy `.env.example` to `.env.local` and provide a Supabase project URL and keys.
+
+## Assessment question banks
+
+The formal P102 questions and both answer keys are kept in local, git-ignored JSON files. Validate them with `npm run validate:question-bank`; after applying the additive migrations to an isolated Supabase project, seed them with:
+
+```powershell
+node scripts/seed-mcq-questions.mjs
+```
+
+The seed command requires `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`. The revised formal instrument remains a draft until an administrator records completed academic approval and expert review. Do not commit either private question-bank JSON file or run the seed command against production without separate approval.
 
 ## Documentation
 

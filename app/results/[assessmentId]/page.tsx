@@ -2,8 +2,9 @@ import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { dynamicSupabase, throwOnError } from '@/lib/supabase/dynamic'
-import ResultsDashboard, { type CategoryResult } from '@/components/ResultsDashboard'
+import ResultsDashboard, { type CategoryResult, type ReviewQuestion } from '@/components/ResultsDashboard'
 import { getCourseRecommendations } from '@/lib/course-recommendations'
+import { displayOptionForSource, getOptionOrder, type OptionLetter } from '@/lib/assessment-question-bank.mjs'
 
 type AssessmentResult = {
   id: string
@@ -11,6 +12,7 @@ type AssessmentResult = {
   score: number | null
   question_limit: number
   question_ids: string[]
+  option_orders: Record<string, OptionLetter[]> | null
   completed_at: string | null
   category_scores: Record<string, { correct: number; total: number }>
   attempt_type: 'practice' | 'formal'
@@ -42,19 +44,6 @@ type AssessmentResponse = {
   is_correct: boolean
 }
 
-type ReviewQuestion = {
-  id: string
-  category: string
-  question_text: string
-  option_a: string
-  option_b: string
-  option_c: string
-  option_d: string
-  correct_option: 'A' | 'B' | 'C' | 'D'
-  selected_option: 'A' | 'B' | 'C' | 'D'
-  is_correct: boolean
-}
-
 type MCQQuestion = Omit<ReviewQuestion, 'selected_option' | 'is_correct'>
 
 export type BenchmarkData = {
@@ -74,7 +63,7 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
 
   const db = dynamicSupabase(supabase)
   const { data, error } = await db.from('assessments')
-    .select('id, status, score, question_limit, question_ids, category_scores, attempt_type, completed_at')
+    .select('id, status, score, question_limit, question_ids, option_orders, category_scores, attempt_type, completed_at')
     .eq('id', assessmentId).eq('user_id', user.id).maybeSingle()
   throwOnError(error)
   const assessment = data as AssessmentResult | null
@@ -95,7 +84,7 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
       .eq('user_id', user.id),
     assessment.question_ids?.length
       ? adminDb.from('mcq_questions')
-        .select('id, category, question_text, option_a, option_b, option_c, option_d, correct_option')
+        .select('id, category, question_text, option_a, option_b, option_c, option_d, correct_option, rationale')
         .in('id', assessment.question_ids)
       : Promise.resolve({ data: [] as MCQQuestion[], error: null }),
     assessment.attempt_type === 'formal'
@@ -122,7 +111,24 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
     reviewQuestions = assessment.question_ids.flatMap((questionId) => {
       const question = questionMap.get(questionId)
       const response = responseMap.get(questionId)
-      return question && response ? [{ ...question, ...response, id: question.id }] : []
+      if (!question || !response) return []
+      const order = getOptionOrder(assessment.option_orders, question.id)
+      const sourceOptions: Record<OptionLetter, string> = {
+        A: question.option_a,
+        B: question.option_b,
+        C: question.option_c,
+        D: question.option_d,
+      }
+      return [{
+        ...question,
+        option_a: sourceOptions[order[0]],
+        option_b: sourceOptions[order[1]],
+        option_c: sourceOptions[order[2]],
+        option_d: sourceOptions[order[3]],
+        correct_option: displayOptionForSource(question.correct_option, order),
+        ...response,
+        id: question.id,
+      }]
     })
   }
 

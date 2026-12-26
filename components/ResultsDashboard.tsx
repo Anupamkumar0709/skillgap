@@ -28,6 +28,7 @@ export type ReviewQuestion = {
   option_b: string
   option_c: string
   option_d: string
+  rationale: string | null
   correct_option: 'A' | 'B' | 'C' | 'D'
   selected_option: 'A' | 'B' | 'C' | 'D'
   is_correct: boolean
@@ -272,6 +273,7 @@ export default function ResultsDashboard({
                         )
                       })}
                     </div>
+                    {question.rationale && <p className="mt-3 rounded-xl bg-indigo-50 px-3 py-3 text-sm leading-6 text-indigo-950"><strong>Explanation:</strong> {question.rationale}</p>}
                   </li>
                 )
               })}

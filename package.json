@@ -6,7 +6,9 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test scripts/*.test.mjs",
+    "validate:question-bank": "node scripts/validate-mcq-question-bank.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -2,6 +2,9 @@
 
 ## Verified
 
+- Question-bank source matched the provided PDF: all 50 questions, options, answer keys, difficulty levels, skill labels, and explanations.
+- `npm run validate:question-bank` passed for 50 formal and 50 separate practice questions, with 10 questions in each competency.
+- `npm test` passed (7 focused validation and option-mapping tests).
 - Baseline lint passed.
 - Post-change lint passed.
 - Post-change TypeScript type check passed.
@@ -10,7 +13,7 @@
 
 ## Blocked
 
-- Supabase migration testing requires an isolated database.
+- Supabase migration and RLS testing require an isolated database; no production migration or seed was run.
 - RLS testing requires authenticated test users and a test project.
 - Statistical reference testing requires an approved test runner or Node test environment.
 - End-to-end browser testing requires a running app and authenticated fixtures.

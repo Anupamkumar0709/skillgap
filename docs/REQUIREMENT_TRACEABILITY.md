@@ -4,8 +4,8 @@
 |---|---|---|---|---|
 | Research groups | Group A/B and subgroup classification | `app/actions/survey.ts`, migration | Implemented | No retroactive methodology changes |
 | Comprehensive survey | Seven application sections | `components/DigitalLearningSurvey.tsx` | Implemented | Expert validation pending |
-| Balanced assessment | 2/4/10 questions per category | `app/assessment/page.tsx` | Implemented | Requires seeded 50-question bank |
-| Practice/formal attempts | Attempt type and primary flag | `app/actions/assessment.ts`, migration | Implemented | Production migration pending |
+| Balanced assessment | Versioned 50-item bank, 10 per competency, difficulty/rationale metadata, randomized questions/options | `app/assessment/page.tsx`, `lib/assessment-question-bank.mjs`, versioned-bank migration | Implemented | Formal draft remains gated on academic approval |
+| Practice/formal attempts | Separate bank types, approval-gated formal attempts, server scoring using saved option mapping | Assessment routes/actions, migration | Implemented | Staging migration and academic review pending |
 | Career preparedness | Separate Likert JSON section | Survey component/action | Implemented | Not objective performance |
 | Certification credibility | Separate possession/verification fields | Survey component/action | Implemented | Cannot verify issuer automatically |
 | Legal awareness | Dedicated Likert section | Survey component/action | Implemented | Requires institutional review |

@@ -6,8 +6,9 @@
 - `profiles`: participant profile, role, consent, academic variables.
 - `survey_responses`: current research survey and versioned JSON sections.
 - `research_groups`: Group A/Group B and optional subgroups.
-- `assessments`: assessment status, score, category scores, question set, and attempt metadata.
-- `mcq_questions`: active question bank and answer key.
+- `assessment_instruments`: versioned formal/practice bank metadata and explicit approval state.
+- `assessments`: assessment status, score, category scores, question set, option-order snapshot, and attempt metadata.
+- `mcq_questions`: versioned formal/practice question text, difficulty, skill tag, rationale, and server-only answer key.
 - `mcq_responses`: participant response and server-calculated correctness.
 
 ## Enhancement migration
@@ -21,6 +22,12 @@
 - A backfill marking the first completed formal attempt as primary.
 - Additional indexes and administrator read policies.
 
+## Versioned question banks
+
+`20261226000100_versioned_question_banks.sql` adds the instrument registry, private rationale/skill fields, explicit formal/practice bank type, and a per-attempt option-order snapshot. It clones the existing question bank into a separate practice version when those legacy rows exist. The updated seed script can also populate an empty practice bank from the local legacy practice source and the revised formal draft from its local source.
+
+The formal P102 draft is not eligible for participant use until an administrator confirms academic approval and expert review. That activation is atomic and validates the bank structure, difficulty mix, answer-position balance, and answer-length bias. Correct keys and rationales are excluded from the student question view and are loaded for a participant only after their attempt is complete.
+
 ## Safety
 
-Do not apply migrations directly to production. Test them on an isolated Supabase database, verify existing row counts and foreign keys, and retain a database snapshot. The migration contains no destructive table drops or data deletion.
+Do not apply migrations directly to production. Test them on an isolated Supabase database, verify existing row counts and foreign keys, and retain a database snapshot. The new migration is additive and does not delete existing questions or assessment records. Keep `SkillGap-P102-Questions.json` and `SkillGap-P102-Practice-Questions.json` local and out of Git.

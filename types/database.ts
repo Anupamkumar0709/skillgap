@@ -73,6 +73,7 @@ export interface Database {
           category_scores: Json
           question_limit: number
           question_ids: string[]
+          option_orders: Json
           attempt_type: 'practice' | 'formal'
           instrument_version: string
           is_primary_research_attempt: boolean
@@ -87,6 +88,7 @@ export interface Database {
           category_scores?: Json
           question_limit?: number
           question_ids?: string[]
+          option_orders?: Json
           attempt_type?: 'practice' | 'formal'
           instrument_version?: string
           is_primary_research_attempt?: boolean
@@ -101,9 +103,44 @@ export interface Database {
           category_scores?: Json
           question_limit?: number
           question_ids?: string[]
+          option_orders?: Json
           attempt_type?: 'practice' | 'formal'
           instrument_version?: string
           is_primary_research_attempt?: boolean
+        }
+        Relationships: []
+      }
+      assessment_instruments: {
+        Row: {
+          version: string
+          title: string
+          bank_type: 'formal' | 'practice'
+          status: 'draft' | 'active' | 'archived'
+          review_status: 'pending' | 'expert_reviewed' | 'pilot_tested'
+          content_hash: string | null
+          created_at: string
+          approved_at: string | null
+          approved_by: string | null
+        }
+        Insert: {
+          version: string
+          title: string
+          bank_type: 'formal' | 'practice'
+          status: 'draft' | 'active' | 'archived'
+          review_status: 'pending' | 'expert_reviewed' | 'pilot_tested'
+          content_hash?: string | null
+          created_at?: string
+          approved_at?: string | null
+          approved_by?: string | null
+        }
+        Update: {
+          title?: string
+          bank_type?: 'formal' | 'practice'
+          status?: 'draft' | 'active' | 'archived'
+          review_status?: 'pending' | 'expert_reviewed' | 'pilot_tested'
+          content_hash?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
         }
         Relationships: []
       }
@@ -190,7 +227,11 @@ export interface Database {
           option_d: string
           correct_option: 'A' | 'B' | 'C' | 'D'
           instrument_version: string
+          bank_type: 'formal' | 'practice'
+          question_number: number | null
+          skill_tag: string | null
           difficulty: string | null
+          rationale: string | null
           status: 'draft' | 'active' | 'archived'
           review_status: 'pending' | 'expert_reviewed' | 'pilot_tested'
           created_at: string
@@ -205,7 +246,11 @@ export interface Database {
           option_d: string
           correct_option: 'A' | 'B' | 'C' | 'D'
           instrument_version?: string
+          bank_type?: 'formal' | 'practice'
+          question_number?: number | null
+          skill_tag?: string | null
           difficulty?: string | null
+          rationale?: string | null
           status?: 'draft' | 'active' | 'archived'
           review_status?: 'pending' | 'expert_reviewed' | 'pilot_tested'
           created_at?: string
@@ -219,7 +264,11 @@ export interface Database {
           option_d?: string
           correct_option?: 'A' | 'B' | 'C' | 'D'
           instrument_version?: string
+          bank_type?: 'formal' | 'practice'
+          question_number?: number | null
+          skill_tag?: string | null
           difficulty?: string | null
+          rationale?: string | null
           status?: 'draft' | 'active' | 'archived'
           review_status?: 'pending' | 'expert_reviewed' | 'pilot_tested'
         }
@@ -283,6 +332,12 @@ export interface Database {
           option_d: string
         }
         Relationships: []
+      }
+    }
+    Functions: {
+      activate_assessment_instrument: {
+        Args: { instrument_version_input: string }
+        Returns: undefined
       }
     }
   }

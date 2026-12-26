@@ -115,6 +115,8 @@ export default async function DashboardPage() {
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
                   Recommendations use your latest completed paper and prioritize its lower-scoring categories. Coursera links and current pricing are shown by the provider.
                 </p>
+                {latest && <p className="mt-2 text-xs font-medium text-indigo-700">Based on your latest completed paper: <Link href={`/results/${latest.id}`} className="underline underline-offset-2 hover:text-indigo-950">Assessment {assessments.length}</Link> · {latest.attempt_type} · {formatAssessmentDate(latest.completed_at)}</p>}
+                <p className="mt-1 text-xs text-slate-500">Course completion is not tracked because these external courses are not connected to this account.</p>
               </div>
               {courseRecommendations.length ? (
                 <div className="motion-stagger mt-4 grid gap-4 lg:grid-cols-3">
@@ -122,7 +124,6 @@ export default async function DashboardPage() {
                     <article key={`${course.category}-${course.title}`} className="motion-rise hover-lift flex min-h-64 flex-col rounded-2xl border border-white border-t-4 border-t-amber-500 bg-white/95 p-5 shadow-sm">
                       <div className="flex items-start justify-between gap-3">
                         <span className="text-xs font-bold uppercase tracking-wider text-teal-800">{course.category}</span>
-                        <span className="text-xs font-semibold text-slate-500">{course.priorityScore}%</span>
                       </div>
                       <h3 className="mt-3 text-lg font-semibold leading-6">{course.title}</h3>
                       <p className="mt-1 text-sm text-slate-500">{course.provider}</p>
@@ -136,7 +137,7 @@ export default async function DashboardPage() {
                 </div>
               ) : (
                 <p className="mt-4 border border-slate-200 bg-white p-5 text-sm text-slate-600">
-                  Complete an assessment to get course suggestions based on your skill profile.
+                  {latest ? 'Course suggestions are unavailable because category scores were not saved for your latest assessment.' : 'Complete an assessment to get course suggestions based on your skill profile.'}
                 </p>
               )}
             </section>

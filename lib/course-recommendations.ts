@@ -99,7 +99,6 @@ export function getCourseRecommendations(categories: { category: string; percent
       return (courseCatalog[canonicalCategory] ?? []).map((course) => ({
         ...course,
         category: category.category,
-        priorityScore: category.percentage,
       }))
     })
 }

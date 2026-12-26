@@ -38,17 +38,17 @@ type ResultsDashboardProps = {
   questionLimit: number
   categories: CategoryResult[]
   benchmark: BenchmarkData | null
-  recommendations: (CourseRecommendation & { priorityScore: number })[]
+  recommendations: CourseRecommendation[]
   attemptType: 'practice' | 'formal'
   reviewQuestions: ReviewQuestion[]
 }
 
-const demoParticipants = [
-  { anonymousId: 'Public sample A', percentage: 92 },
-  { anonymousId: 'Public sample B', percentage: 84 },
-  { anonymousId: 'Public sample C', percentage: 76 },
-  { anonymousId: 'Public sample D', percentage: 68 },
-  { anonymousId: 'Public sample E', percentage: 60 },
+const illustrativeProfiles = [
+  { label: 'Illustrative profile A', percentage: 92 },
+  { label: 'Illustrative profile B', percentage: 84 },
+  { label: 'Illustrative profile C', percentage: 76 },
+  { label: 'Illustrative profile D', percentage: 68 },
+  { label: 'Illustrative profile E', percentage: 60 },
 ]
 
 const disclaimer = 'This result reflects performance on a scenario-based assessment, not a complete measure of real-world employability. App rankings cover completed formal assessments and are associational, not causal.'
@@ -62,8 +62,9 @@ export default function ResultsDashboard({
   attemptType,
   reviewQuestions,
 }: ResultsDashboardProps) {
-  const [showDemo, setShowDemo] = useState(false)
+  const [showExample, setShowExample] = useState(false)
   const percentage = Math.round((score / questionLimit) * 100)
+  const hasPeerComparison = (benchmark?.participant_count ?? 0) > 1
   const strongest = [...categories].sort((a, b) => b.percentage - a.percentage)[0]
   const weakest = [...categories].sort((a, b) => a.percentage - b.percentage)[0]
   const comparisonData = benchmark ? [
@@ -120,23 +121,27 @@ export default function ResultsDashboard({
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Award size={16} className="text-amber-700" />Your rank</p>
               <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `#${benchmark.your_rank}` : '—'}</p>
               <p className="mt-2 text-sm text-slate-500">
-                {benchmark ? `Among ${benchmark.participant_count} students` : attemptType === 'practice' ? 'Practice attempts are not ranked' : 'No eligible formal cohort is available'}
+                {benchmark
+                  ? benchmark.participant_count === 1
+                    ? 'Only one student has a completed formal attempt so far'
+                    : `Among ${benchmark.participant_count} students with completed formal attempts`
+                  : attemptType === 'practice' ? 'Practice attempts are not ranked' : 'Available after a completed formal attempt'}
               </p>
             </article>
             <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Gauge size={16} className="text-sky-700" />Percentile</p>
-              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `${benchmark.your_percentile}%` : '—'}</p>
-              <p className="mt-2 text-sm text-slate-500">{benchmark ? 'Compared with other students' : 'Available for formal attempts'}</p>
+              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{hasPeerComparison ? `${benchmark?.your_percentile}%` : '—'}</p>
+              <p className="mt-2 text-sm text-slate-500">{hasPeerComparison ? 'Compared with other students' : benchmark ? 'Needs at least two completed formal attempts' : 'Available for formal attempts'}</p>
             </article>
             <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Users size={16} className="text-violet-700" />Student average</p>
-              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `${benchmark.average_percentage?.toFixed(1)}%` : '—'}</p>
-              <p className="mt-2 text-sm text-slate-500">Formal benchmark average</p>
+              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{hasPeerComparison ? `${benchmark?.average_percentage?.toFixed(1)}%` : '—'}</p>
+              <p className="mt-2 text-sm text-slate-500">{hasPeerComparison ? 'Formal benchmark average' : 'Available after another student completes a formal attempt'}</p>
             </article>
             <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><BarChart3 size={16} className="text-teal-700" />Top score</p>
-              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `${benchmark.highest_percentage?.toFixed(1)}%` : '—'}</p>
-              <p className="mt-2 text-sm text-slate-500">Highest formal participant score</p>
+              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{hasPeerComparison ? `${benchmark?.highest_percentage?.toFixed(1)}%` : '—'}</p>
+              <p className="mt-2 text-sm text-slate-500">{hasPeerComparison ? 'Highest formal participant score' : 'Available after another student completes a formal attempt'}</p>
             </article>
           </div>
         </section>
@@ -172,9 +177,9 @@ export default function ResultsDashboard({
           <article className="hover-lift min-w-0 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
             <div className="flex items-end justify-between gap-3 border-b border-slate-100 pb-4">
               <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-700">Benchmark</p><h2 className="mt-1 text-lg font-semibold">How your score compares</h2></div>
-              {benchmark && <span className="text-xs text-slate-400">{benchmark.participant_count} students</span>}
+              {benchmark && <span className="text-xs text-slate-400">{benchmark.participant_count} {benchmark.participant_count === 1 ? 'student' : 'students'}</span>}
             </div>
-            {benchmark ? (
+            {hasPeerComparison ? (
               <>
                 <div className="mt-6 space-y-5" aria-label="Formal benchmark score comparison">
                   {comparisonData.map((entry) => {
@@ -202,9 +207,11 @@ export default function ResultsDashboard({
             ) : (
               <div className="mt-5 flex min-h-56 flex-col items-center justify-center rounded-xl bg-slate-50 px-6 text-center">
                 <Users size={24} className="text-slate-400" />
-                <p className="mt-3 font-semibold text-slate-800">No formal comparison for this attempt</p>
+                <p className="mt-3 font-semibold text-slate-800">{benchmark ? 'Peer comparison is not ready yet' : 'No formal comparison for this attempt'}</p>
                 <p className="mt-1 max-w-sm text-sm leading-6 text-slate-500">
-                  {attemptType === 'practice' ? 'Practice attempts are intentionally kept separate from research rankings.' : 'A comparison appears when your completed formal attempt is included in the participant cohort.'}
+                  {benchmark
+                    ? 'You are currently the only student with a completed primary formal attempt. Peer comparisons appear as other students complete theirs.'
+                    : attemptType === 'practice' ? 'Practice attempts are intentionally kept separate from research rankings.' : 'A comparison appears when your completed formal attempt is included in the participant cohort.'}
                 </p>
               </div>
             )}
@@ -278,7 +285,7 @@ export default function ResultsDashboard({
           <div className="border-b border-slate-200 pb-4">
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-teal-800"><GraduationCap size={15} />Personalized learning plan</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight">Recommended courses</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Courses are ordered around your lower-performing categories. Links and availability should be checked on the provider website.</p>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Recommendations for this report use its lower-scoring categories. These external courses do not share completion progress with this account.</p>
           </div>
           {recommendations.length ? (
             <div className="motion-stagger mt-5 grid gap-4 lg:grid-cols-3">
@@ -286,7 +293,6 @@ export default function ResultsDashboard({
                 <article key={`${course.category}-${course.title}`} className="motion-rise hover-lift flex min-h-72 flex-col rounded-2xl border border-white border-t-4 border-t-indigo-500 bg-white/95 p-5 shadow-sm">
                   <div className="flex items-start justify-between gap-3">
                     <span className="text-xs font-bold uppercase tracking-wider text-teal-800">{course.category}</span>
-                    <span className="text-xs font-semibold text-slate-500">{course.priorityScore}% score</span>
                   </div>
                   <h3 className="mt-4 text-lg font-semibold leading-6">{course.title}</h3>
                   <p className="mt-2 text-sm text-slate-500">{course.provider}</p>
@@ -307,11 +313,11 @@ export default function ResultsDashboard({
           ) : <p className="mt-5 border border-slate-200 bg-white p-5 text-sm text-slate-600">Course recommendations are unavailable until category scores are available.</p>}
         </section>
 
-        {benchmark?.top_candidates?.length ? (
+        {hasPeerComparison && benchmark?.top_candidates?.length ? (
           <section className="motion-rise mt-8 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-700">Formal benchmark</p>
             <h2 className="mt-1 text-lg font-semibold">Participant leaderboard</h2>
-            <p className="mt-1 text-sm text-slate-500">One primary formal score per student. Participant IDs are pseudonymous.</p>
+            <p className="mt-1 text-sm text-slate-500">Ranks include students who completed a primary formal assessment; signing up alone does not create a rank. Participant IDs are pseudonymous.</p>
             <div className="mt-5 divide-y divide-slate-100">
               {benchmark.top_candidates.map((candidate) => (
                 <div key={candidate.anonymous_id} className={`grid grid-cols-[3rem_1fr_5rem] items-center rounded-xl px-3 py-3 text-sm ${candidate.rank === 1 ? 'bg-amber-50/80' : ''}`}>
@@ -327,22 +333,22 @@ export default function ResultsDashboard({
         <section className="motion-rise mt-8 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Research preview</p>
-              <h2 className="mt-2 text-lg font-semibold">Demo benchmark data</h2>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Illustrative cohort</p>
+              <h2 className="mt-2 text-lg font-semibold">Cohort comparison example</h2>
             </div>
-            <button type="button" onClick={() => setShowDemo((value) => !value)} className="min-h-10 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50">
-              {showDemo ? 'Hide demo preview' : 'Show demo preview'}
+            <button type="button" onClick={() => setShowExample((value) => !value)} className="min-h-10 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50">
+              {showExample ? 'Hide example profiles' : 'View example profiles'}
             </button>
           </div>
-          {showDemo && (
+          {showExample && (
             <>
               <p className="motion-rise mt-4 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-3 text-sm leading-6 text-amber-950">
-                Illustrative preview only: these anonymized profiles are not app participant records and must not be reported as research findings.
+                These constructed profiles illustrate the report format; they are not app accounts or study findings and must not be reported as participant data.
               </p>
               <div className="motion-stagger mt-5 grid gap-3 sm:grid-cols-5">
-                {demoParticipants.map((participant) => (
-                  <article key={participant.anonymousId} className="motion-rise hover-lift rounded-xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/60 p-4">
-                    <p className="text-xs font-medium text-slate-500">{participant.anonymousId}</p>
+                {illustrativeProfiles.map((participant) => (
+                  <article key={participant.label} className="motion-rise hover-lift rounded-xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/60 p-4">
+                    <p className="text-xs font-medium text-slate-500">{participant.label}</p>
                     <p className="mt-2 text-2xl font-semibold text-indigo-900">{participant.percentage}%</p>
                   </article>
                 ))}

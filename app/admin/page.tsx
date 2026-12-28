@@ -51,14 +51,26 @@ export default async function AdminPage() {
   }
   const studentIds = new Set(profiles.map((profile) => profile.id))
   const studentGroups = groups.filter((group) => studentIds.has(group.user_id))
-  const studentAssessments = assessments.filter((assessment) =>
-    studentIds.has(assessment.user_id)
-    && assessment.attempt_type === 'formal'
-    && assessment.is_primary_research_attempt,
+  const bestFormalByStudent = new Map<string, AssessmentRow>()
+  for (const assessment of assessments) {
+    if (
+      !studentIds.has(assessment.user_id)
+      || assessment.attempt_type !== 'formal'
+      || assessment.score === null
+      || !Number.isFinite(assessment.score)
+      || assessment.question_limit <= 0
+    ) continue
+    const percentage = assessment.score / assessment.question_limit
+    const existing = bestFormalByStudent.get(assessment.user_id)
+    const existingPercentage = existing?.score != null
+      ? existing.score / existing.question_limit
+      : -1
+    if (!existing || percentage > existingPercentage) bestFormalByStudent.set(assessment.user_id, assessment)
+  }
+  const studentAssessments = [...bestFormalByStudent.values()]
+  const scores = studentAssessments.map((assessment) =>
+    (assessment.score! / assessment.question_limit) * 50,
   )
-  const scores = studentAssessments
-    .filter((assessment) => assessment.score !== null && Number.isFinite(assessment.score))
-    .map((assessment) => (assessment.score! / assessment.question_limit) * 50)
   const groupMap = new Map(studentGroups.map((group) => [group.user_id, group.group_type]))
   const groupScores = new Map<'Group A' | 'Group B', number[]>([['Group A', []], ['Group B', []]])
   const countedGroupParticipants = new Set<string>()

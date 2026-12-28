@@ -3,7 +3,8 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { submitMCQAssessment } from '@/app/actions/assessment'
-import { ArrowLeft, ArrowRight, Check, CircleHelp, LoaderCircle, Sparkles, Target } from 'lucide-react'
+import { saveFormalLearningContext } from '@/app/actions/assessment'
+import { ArrowLeft, ArrowRight, Check, CircleHelp, Laptop, LoaderCircle, Sparkles, Target } from 'lucide-react'
 
 export type AssessmentQuestion = {
   id: string
@@ -19,6 +20,12 @@ type Props = {
   assessmentId: string
   questions: AssessmentQuestion[]
   initialResponses: { question_id: string; selected_option: string }[]
+  attemptType: 'practice' | 'formal'
+  initialLearningContext: {
+    usedPlatform: boolean | null
+    platformName: string
+    learningHelp: string
+  } | null
 }
 
 const options = [
@@ -28,7 +35,7 @@ const options = [
   { key: 'D', field: 'option_d' },
 ] as const
 
-export default function Questionnaire({ assessmentId, questions, initialResponses }: Props) {
+export default function Questionnaire({ assessmentId, questions, initialResponses, attemptType, initialLearningContext }: Props) {
   const router = useRouter()
   const [answers, setAnswers] = useState<Record<string, string>>(
     () => Object.fromEntries(initialResponses.map((response) => [response.question_id, response.selected_option])),
@@ -36,6 +43,11 @@ export default function Questionnaire({ assessmentId, questions, initialResponse
   const [step, setStep] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
+  const [contextPending, startContextTransition] = useTransition()
+  const [usedPlatform, setUsedPlatform] = useState<boolean | null>(initialLearningContext?.usedPlatform ?? null)
+  const [platformName, setPlatformName] = useState(initialLearningContext?.platformName ?? '')
+  const [learningHelp, setLearningHelp] = useState(initialLearningContext?.learningHelp ?? '')
+  const [contextSaved, setContextSaved] = useState(false)
   const pageSize = 10
   const pageCount = Math.ceil(questions.length / pageSize)
   const currentQuestions = questions.slice(step * pageSize, (step + 1) * pageSize)
@@ -53,12 +65,35 @@ export default function Questionnaire({ assessmentId, questions, initialResponse
       return
     }
     startTransition(async () => {
-      const result = await submitMCQAssessment(assessmentId, answers)
+      const result = await submitMCQAssessment(
+        assessmentId,
+        answers,
+        attemptType === 'formal'
+          ? { usedPlatform, platformName, learningHelp }
+          : null,
+      )
       if (result.error) {
         setError(result.error)
         return
       }
       router.push(`/results/${assessmentId}`)
+    })
+  }
+
+  function saveLearningContext() {
+    if (attemptType !== 'formal') return
+    setError(null)
+    startContextTransition(async () => {
+      const result = await saveFormalLearningContext(assessmentId, {
+        usedPlatform,
+        platformName,
+        learningHelp,
+      })
+      if (result.error) {
+        setError(result.error)
+        return
+      }
+      setContextSaved(true)
     })
   }
 
@@ -81,6 +116,45 @@ export default function Questionnaire({ assessmentId, questions, initialResponse
           </div>
         </div>
       </header>
+
+      {attemptType === 'formal' && (
+        <section className="motion-rise mb-5 rounded-2xl border border-indigo-200 bg-gradient-to-br from-white to-indigo-50/70 p-5 shadow-sm sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-indigo-100 text-indigo-700"><Laptop size={20} /></span>
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-indigo-700">Before the formal assessment</p>
+              <h2 className="mt-1 text-lg font-semibold text-slate-950">Did online learning help prepare you?</h2>
+              <p className="mt-1 text-sm leading-6 text-slate-600">This question is optional. It helps compare students who used an online learning platform with those who did not.</p>
+            </div>
+          </div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <button type="button" onClick={() => setUsedPlatform(true)} className={`min-h-11 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ${usedPlatform === true ? 'border-indigo-500 bg-indigo-600 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300'}`}>
+              Yes, I used an online platform
+            </button>
+            <button type="button" onClick={() => { setUsedPlatform(false); setPlatformName(''); setLearningHelp('') }} className={`min-h-11 rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ${usedPlatform === false ? 'border-teal-500 bg-teal-700 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-teal-300'}`}>
+              No, I did not use one
+            </button>
+          </div>
+          {usedPlatform === true && (
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-slate-700">
+                Platform or course provider (optional)
+                <input value={platformName} onChange={(event) => setPlatformName(event.target.value)} maxLength={120} placeholder="For example: Coursera, YouTube, NPTEL" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-normal outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">
+                How did it help you? (optional)
+                <input value={learningHelp} onChange={(event) => setLearningHelp(event.target.value)} maxLength={300} placeholder="Explain briefly, for example: practice and worked examples" className="mt-2 min-h-11 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-normal outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+              </label>
+            </div>
+          )}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button type="button" disabled={contextPending} onClick={saveLearningContext} className="min-h-10 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50 disabled:opacity-60">
+              {contextPending ? 'Saving...' : contextSaved ? 'Saved' : 'Save optional response'}
+            </button>
+            {contextSaved && <span className="text-xs font-semibold text-teal-700">Your learning context has been saved.</span>}
+          </div>
+        </section>
+      )}
 
       <div className="motion-rise rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -65,7 +65,7 @@ export default function ResultsDashboard({
 }: ResultsDashboardProps) {
   const [showExample, setShowExample] = useState(false)
   const percentage = Math.round((score / questionLimit) * 100)
-  const hasPeerComparison = (benchmark?.participant_count ?? 0) > 1
+  const hasPeerComparison = benchmark !== null
   const strongest = [...categories].sort((a, b) => b.percentage - a.percentage)[0]
   const weakest = [...categories].sort((a, b) => a.percentage - b.percentage)[0]
   const comparisonData = benchmark ? [
@@ -123,26 +123,24 @@ export default function ResultsDashboard({
               <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `#${benchmark.your_rank}` : '—'}</p>
               <p className="mt-2 text-sm text-slate-500">
                 {benchmark
-                  ? benchmark.participant_count === 1
-                    ? 'Only one student has a completed formal attempt so far'
-                    : `Among ${benchmark.participant_count} students with completed formal attempts`
+                  ? `Among ${benchmark.participant_count} ${benchmark.participant_count === 1 ? 'student' : 'students'} using the best formal attempt`
                   : attemptType === 'practice' ? 'Practice attempts are not ranked' : 'Available after a completed formal attempt'}
               </p>
             </article>
             <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Gauge size={16} className="text-sky-700" />Percentile</p>
               <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{hasPeerComparison ? `${benchmark?.your_percentile}%` : '—'}</p>
-              <p className="mt-2 text-sm text-slate-500">{hasPeerComparison ? 'Compared with other students' : benchmark ? 'Needs at least two completed formal attempts' : 'Available for formal attempts'}</p>
+              <p className="mt-2 text-sm text-slate-500">{hasPeerComparison ? 'Best score compared with formal participants' : 'Available for formal attempts'}</p>
             </article>
             <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Users size={16} className="text-violet-700" />Student average</p>
               <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{hasPeerComparison ? `${benchmark?.average_percentage?.toFixed(1)}%` : '—'}</p>
-              <p className="mt-2 text-sm text-slate-500">{hasPeerComparison ? 'Formal benchmark average' : 'Available after another student completes a formal attempt'}</p>
+              <p className="mt-2 text-sm text-slate-500">{hasPeerComparison ? 'Formal benchmark average' : 'Available after a completed formal attempt'}</p>
             </article>
             <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><BarChart3 size={16} className="text-teal-700" />Top score</p>
               <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{hasPeerComparison ? `${benchmark?.highest_percentage?.toFixed(1)}%` : '—'}</p>
-              <p className="mt-2 text-sm text-slate-500">{hasPeerComparison ? 'Highest formal participant score' : 'Available after another student completes a formal attempt'}</p>
+              <p className="mt-2 text-sm text-slate-500">{hasPeerComparison ? 'Highest formal participant score' : 'Available after a completed formal attempt'}</p>
             </article>
           </div>
         </section>
@@ -203,16 +201,14 @@ export default function ResultsDashboard({
                     )
                   })}
                 </div>
-                <p className="text-xs leading-5 text-slate-500">Cohort uses one primary formal result per student; tied scores share a rank.</p>
+                <p className="text-xs leading-5 text-slate-500">Cohort uses each student’s best formal result; tied scores share a rank.</p>
               </>
             ) : (
               <div className="mt-5 flex min-h-56 flex-col items-center justify-center rounded-xl bg-slate-50 px-6 text-center">
                 <Users size={24} className="text-slate-400" />
-                <p className="mt-3 font-semibold text-slate-800">{benchmark ? 'Peer comparison is not ready yet' : 'No formal comparison for this attempt'}</p>
+                <p className="mt-3 font-semibold text-slate-800">No formal comparison for this attempt</p>
                 <p className="mt-1 max-w-sm text-sm leading-6 text-slate-500">
-                  {benchmark
-                    ? 'You are currently the only student with a completed primary formal attempt. Peer comparisons appear as other students complete theirs.'
-                    : attemptType === 'practice' ? 'Practice attempts are intentionally kept separate from research rankings.' : 'A comparison appears when your completed formal attempt is included in the participant cohort.'}
+                  {attemptType === 'practice' ? 'Practice attempts are intentionally kept separate from research rankings.' : 'A comparison appears when your completed formal attempt is included in the participant cohort.'}
                 </p>
               </div>
             )}
@@ -231,6 +227,39 @@ export default function ResultsDashboard({
             {weakest && <p className="mt-1 text-sm text-slate-600">{weakest.correct} of {weakest.total} correct ({weakest.percentage}%)</p>}
           </article>
         </section>
+
+        {attemptType === 'formal' && benchmark && (
+          <section className="motion-rise mt-8 rounded-2xl border border-white bg-gradient-to-br from-white to-indigo-50/50 p-5 shadow-sm sm:p-7">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/70 pb-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-indigo-700">Learning comparison</p>
+                <h2 className="mt-2 text-lg font-semibold">Online platform users vs. non-users</h2>
+              </div>
+              <span className="rounded-full border border-indigo-100 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700">
+                {benchmark.platform_users_count + benchmark.platform_non_users_count} responses
+              </span>
+            </div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <article className="rounded-2xl border border-indigo-100 bg-white p-5">
+                <p className="text-sm font-semibold text-indigo-800">Used an online platform</p>
+                <p className="mt-3 text-3xl font-semibold">{benchmark.platform_users_count}</p>
+                <p className="mt-2 text-sm text-slate-500">
+                  Average {benchmark.platform_users_average?.toFixed(1) ?? '—'}% · Best {benchmark.platform_users_best?.toFixed(1) ?? '—'}%
+                </p>
+              </article>
+              <article className="rounded-2xl border border-teal-100 bg-white p-5">
+                <p className="text-sm font-semibold text-teal-800">Did not use an online platform</p>
+                <p className="mt-3 text-3xl font-semibold">{benchmark.platform_non_users_count}</p>
+                <p className="mt-2 text-sm text-slate-500">
+                  Average {benchmark.platform_non_users_average?.toFixed(1) ?? '—'}% · Best {benchmark.platform_non_users_best?.toFixed(1) ?? '—'}%
+                </p>
+              </article>
+            </div>
+            <p className="mt-4 text-xs leading-5 text-slate-500">
+              This comparison is descriptive and starts with available responses. The optional question is not required and platform use is not assumed to cause a higher score.
+            </p>
+          </section>
+        )}
 
         <section className="motion-rise mt-8 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
           <div className="border-b border-slate-200 pb-4">
@@ -319,7 +348,7 @@ export default function ResultsDashboard({
           <section className="motion-rise mt-8 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-700">Formal benchmark</p>
             <h2 className="mt-1 text-lg font-semibold">Participant leaderboard</h2>
-            <p className="mt-1 text-sm text-slate-500">Ranks include students who completed a primary formal assessment; signing up alone does not create a rank. Participant IDs are pseudonymous.</p>
+            <p className="mt-1 text-sm text-slate-500">Ranks use each student’s best completed formal attempt; signing up alone does not create a rank. Participant IDs are pseudonymous.</p>
             <div className="mt-5 divide-y divide-slate-100">
               {benchmark.top_candidates.map((candidate) => (
                 <div key={candidate.anonymous_id} className={`grid grid-cols-[3rem_1fr_5rem] items-center rounded-xl px-3 py-3 text-sm ${candidate.rank === 1 ? 'bg-amber-50/80' : ''}`}>

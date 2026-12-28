@@ -15,7 +15,7 @@ type SurveyRow = {
   perceived_usefulness: number
 }
 type GroupRow = { user_id: string; group_type: string }
-type AssessmentRow = { id: string; user_id: string; score: number | null; question_limit: number; category_scores: Record<string, unknown>; attempt_type: string; instrument_version: string; is_primary_research_attempt: boolean; completed_at: string | null }
+type AssessmentRow = { id: string; user_id: string; score: number | null; question_limit: number; category_scores: Record<string, unknown>; attempt_type: string; instrument_version: string; is_primary_research_attempt: boolean; learning_platform_used: boolean | null; learning_platform_name: string | null; learning_platform_help: string | null; completed_at: string | null }
 type QuestionRow = { id: string; category: string }
 type ResponseRow = { assessment_id: string; question_id: string; selected_option: string; is_correct: boolean }
 
@@ -38,7 +38,7 @@ export async function GET() {
     db.from('profiles').select('id').eq('role', 'student'),
     db.from('survey_responses').select('user_id, uses_platforms, platforms, frequency, hours_per_week, completed_course, applied_knowledge, main_reason, perceived_usefulness'),
     db.from('research_groups').select('user_id, group_type'),
-    db.from('assessments').select('id, user_id, score, question_limit, category_scores, attempt_type, instrument_version, is_primary_research_attempt, completed_at').eq('status', 'completed').order('completed_at'),
+    db.from('assessments').select('id, user_id, score, question_limit, category_scores, attempt_type, instrument_version, is_primary_research_attempt, learning_platform_used, learning_platform_name, learning_platform_help, completed_at').eq('status', 'completed').order('completed_at'),
     db.from('mcq_questions').select('id, category'),
     db.from('mcq_responses').select('assessment_id, question_id, selected_option, is_correct'),
   ])
@@ -64,7 +64,7 @@ export async function GET() {
   const header = [
     'participant_code', 'group_type', 'uses_platforms', 'platforms', 'frequency', 'hours_per_week',
     'completed_course', 'applied_knowledge', 'main_reason', 'perceived_usefulness',
-    'assessment_number', 'attempt_type', 'instrument_version', 'is_primary_research_attempt', 'completed_at',
+    'assessment_number', 'attempt_type', 'instrument_version', 'is_primary_research_attempt', 'learning_platform_used', 'learning_platform_name', 'learning_platform_help', 'completed_at',
     'score', 'question_count', 'category_scores', 'question_id', 'category', 'selected_option', 'is_correct',
   ]
   const lines = [header.map(csvCell).join(',')]
@@ -72,7 +72,7 @@ export async function GET() {
     const participantCode = `P${String(index + 1).padStart(6, '0')}`
     const survey = surveys.get(profile.id)
     const userAttempts = (attempts.get(profile.id) ?? [])
-      .filter((assessment) => assessment.attempt_type === 'formal' && assessment.is_primary_research_attempt)
+      .filter((assessment) => assessment.attempt_type === 'formal')
     if (!userAttempts.length) userAttempts.push(null as unknown as AssessmentRow)
     userAttempts.forEach((assessment, attemptIndex) => {
       const responseRows = assessment ? responsesByAssessment.get(assessment.id) ?? [null] : [null]
@@ -91,6 +91,9 @@ export async function GET() {
         assessment?.attempt_type ?? '',
         assessment?.instrument_version ?? '',
         assessment?.is_primary_research_attempt ?? '',
+        assessment?.learning_platform_used ?? '',
+        assessment?.learning_platform_name ?? '',
+        assessment?.learning_platform_help ?? '',
         assessment?.completed_at ?? '',
         assessment?.score ?? '',
         assessment?.question_limit ?? '',

@@ -11,6 +11,9 @@ type AssessmentRecord = {
   question_limit: number
   question_ids: string[]
   option_orders: Record<string, OptionLetter[]> | null
+  learning_platform_used: boolean | null
+  learning_platform_name: string | null
+  learning_platform_help: string | null
 }
 type ResponseRecord = { question_id: string; selected_option: string }
 type InstrumentRecord = { version: string; bank_type: 'formal' | 'practice'; status: string; review_status: string }
@@ -102,7 +105,7 @@ export default async function AssessmentPage({ searchParams }: { searchParams: P
   }
 
   const { data: existingData, error: existingError } = await db.from('assessments')
-    .select('id, status, question_limit, question_ids, option_orders')
+    .select('id, status, question_limit, question_ids, option_orders, learning_platform_used, learning_platform_name, learning_platform_help')
     .eq('user_id', user.id).eq('status', 'in_progress').eq('question_limit', questionLimit).eq('attempt_type', attemptType)
     .eq('instrument_version', instrument.version)
     .order('started_at', { ascending: false }).limit(1).maybeSingle()
@@ -131,7 +134,7 @@ export default async function AssessmentPage({ searchParams }: { searchParams: P
       attempt_type: attemptType,
       instrument_version: instrument.version,
       is_primary_research_attempt: false,
-    }).select('id, status, question_limit, question_ids, option_orders').single()
+    }).select('id, status, question_limit, question_ids, option_orders, learning_platform_used, learning_platform_name, learning_platform_help').single()
     throwOnError(error)
     assessment = data as AssessmentRecord
   }
@@ -161,7 +164,17 @@ export default async function AssessmentPage({ searchParams }: { searchParams: P
 
   return (
     <main className="app-canvas min-h-screen px-5 py-8 text-slate-950 sm:px-8 sm:py-10">
-      <Questionnaire assessmentId={assessment.id} questions={questions} initialResponses={(responseData ?? []) as ResponseRecord[]} />
+      <Questionnaire
+        assessmentId={assessment.id}
+        questions={questions}
+        initialResponses={(responseData ?? []) as ResponseRecord[]}
+        attemptType={attemptType}
+        initialLearningContext={attemptType === 'formal' ? {
+          usedPlatform: assessment.learning_platform_used,
+          platformName: assessment.learning_platform_name ?? '',
+          learningHelp: assessment.learning_platform_help ?? '',
+        } : null}
+      />
     </main>
   )
 }

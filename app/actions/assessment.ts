@@ -41,9 +41,49 @@ async function getAuthenticatedUser() {
   return { user }
 }
 
+type LearningContext = {
+  usedPlatform: boolean | null
+  platformName: string
+  learningHelp: string
+}
+
+function normalizeLearningContext(context: LearningContext) {
+  if (context.usedPlatform !== true && context.usedPlatform !== false && context.usedPlatform !== null) {
+    throw new Error('The learning-platform response is invalid.')
+  }
+  return {
+    learning_platform_used: context.usedPlatform,
+    learning_platform_name: context.usedPlatform === true ? context.platformName.trim().slice(0, 120) : null,
+    learning_platform_help: context.usedPlatform === true ? context.learningHelp.trim().slice(0, 300) : null,
+  }
+}
+
+export async function saveFormalLearningContext(
+  assessmentId: string,
+  context: LearningContext,
+) {
+  const authorized = await getAuthenticatedUser()
+  if ('error' in authorized) return { error: authorized.error }
+  if (!assessmentId) return { error: 'Assessment submission is invalid.' }
+
+  try {
+    const values = normalizeLearningContext(context)
+    const db = dynamicSupabase(createAdminClient() as never)
+    const { error } = await db.from('assessments').update({
+      ...values,
+      learning_context_updated_at: new Date().toISOString(),
+    }).eq('id', assessmentId).eq('user_id', authorized.user.id).eq('attempt_type', 'formal')
+    if (error) return { error: error.message }
+    return { error: null }
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : 'Could not save the learning context.' }
+  }
+}
+
 export async function submitMCQAssessment(
   assessmentId: string,
   answers: Record<string, string>,
+  learningContext: LearningContext | null = null,
 ) {
   const authorized = await getAuthenticatedUser()
   if ('error' in authorized) return { error: authorized.error }
@@ -111,25 +151,16 @@ export async function submitMCQAssessment(
 
   const score = responseRows.filter((response) => response.is_correct).length
   const categoryScores = Object.fromEntries(categoryTotals)
-  let isPrimary = false
-  if (assessment.attempt_type === 'formal') {
-    const { data: earlierFormal, error: earlierFormalError } = await db.from('assessments')
-      .select('id')
-      .eq('user_id', authorized.user.id)
-      .eq('status', 'completed')
-      .eq('attempt_type', 'formal')
-      .eq('is_primary_research_attempt', true)
-      .limit(1)
-      .maybeSingle()
-    if (earlierFormalError) return { error: earlierFormalError.message }
-    isPrimary = !earlierFormal
-  }
+  const learningContextValues = learningContext && assessment.attempt_type === 'formal'
+    ? normalizeLearningContext(learningContext)
+    : null
   const { error: updateError } = await db.from('assessments').update({
     score,
     category_scores: categoryScores,
     status: 'completed',
     completed_at: new Date().toISOString(),
-    is_primary_research_attempt: isPrimary,
+    ...(learningContextValues ?? {}),
+    ...(learningContextValues ? { learning_context_updated_at: new Date().toISOString() } : {}),
   }).eq('id', assessmentId).eq('user_id', authorized.user.id)
   if (updateError) return { error: updateError.message }
 

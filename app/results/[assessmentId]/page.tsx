@@ -16,6 +16,7 @@ type AssessmentResult = {
   completed_at: string | null
   category_scores: Record<string, { correct: number; total: number }>
   attempt_type: 'practice' | 'formal'
+  learning_platform_used: boolean | null
 }
 
 type BenchmarkAssessment = {
@@ -24,6 +25,7 @@ type BenchmarkAssessment = {
   score: number | null
   question_limit: number
   completed_at: string | null
+  learning_platform_used: boolean | null
 }
 
 type BenchmarkProfile = {
@@ -36,6 +38,7 @@ type RankedParticipant = {
   anonymous_id: string
   percentage: number
   completed_at: string | null
+  learning_platform_used: boolean | null
 }
 
 type AssessmentResponse = {
@@ -53,6 +56,12 @@ export type BenchmarkData = {
   your_rank: number | null
   your_percentile: number | null
   top_candidates: { anonymous_id: string; percentage: number; rank: number }[]
+  platform_users_count: number
+  platform_non_users_count: number
+  platform_users_average: number | null
+  platform_non_users_average: number | null
+  platform_users_best: number | null
+  platform_non_users_best: number | null
 }
 
 export default async function ResultsPage({ params }: PageProps<'/results/[assessmentId]'>) {
@@ -63,7 +72,7 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
 
   const db = dynamicSupabase(supabase)
   const { data, error } = await db.from('assessments')
-    .select('id, status, score, question_limit, question_ids, option_orders, category_scores, attempt_type, completed_at')
+    .select('id, status, score, question_limit, question_ids, option_orders, category_scores, attempt_type, completed_at, learning_platform_used')
     .eq('id', assessmentId).eq('user_id', user.id).maybeSingle()
   throwOnError(error)
   const assessment = data as AssessmentResult | null
@@ -92,10 +101,9 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
       : Promise.resolve({ data: [] as BenchmarkProfile[], error: null }),
     assessment.attempt_type === 'formal'
       ? adminDb.from('assessments')
-        .select('id, user_id, score, question_limit, completed_at')
+        .select('id, user_id, score, question_limit, completed_at, learning_platform_used')
         .eq('status', 'completed')
         .eq('attempt_type', 'formal')
-        .eq('is_primary_research_attempt', true)
       : Promise.resolve({ data: [] as BenchmarkAssessment[], error: null }),
   ])
   throwOnError(responseResult.error)
@@ -136,27 +144,37 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
   if (assessment.attempt_type === 'formal') {
     const profiles = (profilesResult.data ?? []) as BenchmarkProfile[]
     const studentIds = new Set(profiles.map((profile) => profile.id))
-    const primaryAttemptByStudent = new Map(
-      ((assessmentsResult.data ?? []) as BenchmarkAssessment[])
-        .filter((attempt) =>
-          studentIds.has(attempt.user_id)
-          && attempt.score !== null
-          && Number.isFinite(attempt.score)
-          && attempt.question_limit > 0,
-        )
-        .map((attempt) => [attempt.user_id, attempt]),
-    )
+    const bestAttemptByStudent = new Map<string, BenchmarkAssessment>()
+    for (const attempt of (assessmentsResult.data ?? []) as BenchmarkAssessment[]) {
+      if (
+        !studentIds.has(attempt.user_id)
+        || attempt.score === null
+        || !Number.isFinite(attempt.score)
+        || attempt.question_limit <= 0
+      ) continue
+      const percentage = (attempt.score / attempt.question_limit) * 100
+      const existing = bestAttemptByStudent.get(attempt.user_id)
+      const existingPercentage = existing ? (existing.score ?? 0) / existing.question_limit * 100 : -1
+      if (!existing || percentage > existingPercentage) bestAttemptByStudent.set(attempt.user_id, attempt)
+    }
+    if (studentIds.has(user.id)) {
+      const current = bestAttemptByStudent.get(user.id)
+      const currentPercentage = (assessment.score ?? 0) / assessment.question_limit * 100
+      const existingPercentage = current ? (current.score ?? 0) / current.question_limit * 100 : -1
+      if (!current || currentPercentage >= existingPercentage) {
+        bestAttemptByStudent.set(user.id, {
+          id: assessment.id,
+          user_id: user.id,
+          score: assessment.score,
+          question_limit: assessment.question_limit,
+          completed_at: assessment.completed_at,
+          learning_platform_used: assessment.learning_platform_used,
+        })
+      }
+    }
     const participants: RankedParticipant[] = []
     for (const profile of profiles) {
-      const attempt = profile.id === user.id
-        ? {
-            id: assessment.id,
-            user_id: user.id,
-            score: assessment.score,
-            question_limit: assessment.question_limit,
-            completed_at: assessment.completed_at,
-          }
-        : primaryAttemptByStudent.get(profile.id)
+      const attempt = bestAttemptByStudent.get(profile.id)
       if (!attempt || attempt.score === null) continue
       participants.push({
         id: profile.id,
@@ -164,6 +182,7 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
           || `Participant-${profile.id.slice(0, 6).toUpperCase()}`,
         percentage: (attempt.score / attempt.question_limit) * 100,
         completed_at: attempt.completed_at,
+        learning_platform_used: attempt.learning_platform_used,
       })
     }
 
@@ -187,6 +206,14 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
         percentage: Math.round(participant.percentage * 10) / 10,
         rank: participants.filter((candidate) => candidate.percentage > participant.percentage).length + 1,
       }))
+      const platformUsers = participants.filter((participant) => participant.learning_platform_used === true)
+      const platformNonUsers = participants.filter((participant) => participant.learning_platform_used === false)
+      const averageFor = (group: RankedParticipant[]) => group.length
+        ? Math.round((group.reduce((total, participant) => total + participant.percentage, 0) / group.length) * 10) / 10
+        : null
+      const highestFor = (group: RankedParticipant[]) => group.length
+        ? Math.round(Math.max(...group.map((participant) => participant.percentage)) * 10) / 10
+        : null
       benchmark = {
         participant_count: participants.length,
         average_percentage: Math.round(
@@ -196,6 +223,12 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
         your_rank: rank,
         your_percentile: Math.round(percentile * 10) / 10,
         top_candidates: topCandidates,
+        platform_users_count: platformUsers.length,
+        platform_non_users_count: platformNonUsers.length,
+        platform_users_average: averageFor(platformUsers),
+        platform_non_users_average: averageFor(platformNonUsers),
+        platform_users_best: highestFor(platformUsers),
+        platform_non_users_best: highestFor(platformNonUsers),
       }
     }
   }

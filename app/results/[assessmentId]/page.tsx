@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { dynamicSupabase, throwOnError } from '@/lib/supabase/dynamic'
 import ResultsDashboard, { type CategoryResult, type ReviewQuestion } from '@/components/ResultsDashboard'
 import { getCourseRecommendations } from '@/lib/course-recommendations'
+import { getReferenceCohortBenchmark } from '@/lib/reference-cohort'
 import { displayOptionForSource, getOptionOrder, type OptionLetter } from '@/lib/assessment-question-bank.mjs'
 
 type AssessmentResult = {
@@ -234,6 +235,9 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
   }
 
   const recommendations = getCourseRecommendations(categories)
+  const referenceBenchmark = assessment.attempt_type === 'formal'
+    ? getReferenceCohortBenchmark(assessment.score, assessment.question_limit)
+    : null
 
   return (
     <ResultsDashboard
@@ -241,6 +245,7 @@ export default async function ResultsPage({ params }: PageProps<'/results/[asses
       questionLimit={assessment.question_limit}
       categories={categories}
       benchmark={benchmark}
+      referenceBenchmark={referenceBenchmark}
       recommendations={recommendations}
       attemptType={assessment.attempt_type}
       reviewQuestions={reviewQuestions}

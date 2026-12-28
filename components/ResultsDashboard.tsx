@@ -1,6 +1,3 @@
-'use client'
-
-import { useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
@@ -16,6 +13,7 @@ import {
   Users,
 } from 'lucide-react'
 import type { CourseRecommendation } from '@/lib/course-recommendations'
+import type { ReferenceCohortBenchmark } from '@/lib/reference-cohort'
 import type { BenchmarkData } from '@/app/results/[assessmentId]/page'
 
 export type CategoryResult = { category: string; correct: number; total: number; percentage: number }
@@ -39,18 +37,11 @@ type ResultsDashboardProps = {
   questionLimit: number
   categories: CategoryResult[]
   benchmark: BenchmarkData | null
+  referenceBenchmark: ReferenceCohortBenchmark | null
   recommendations: CourseRecommendation[]
   attemptType: 'practice' | 'formal'
   reviewQuestions: ReviewQuestion[]
 }
-
-const illustrativeProfiles = [
-  { label: 'Illustrative profile A', percentage: 92 },
-  { label: 'Illustrative profile B', percentage: 84 },
-  { label: 'Illustrative profile C', percentage: 76 },
-  { label: 'Illustrative profile D', percentage: 68 },
-  { label: 'Illustrative profile E', percentage: 60 },
-]
 
 const disclaimer = 'This result reflects performance on a scenario-based assessment, not a complete measure of real-world employability. App rankings cover completed formal assessments and are associational, not causal.'
 
@@ -59,11 +50,11 @@ export default function ResultsDashboard({
   questionLimit,
   categories,
   benchmark,
+  referenceBenchmark,
   recommendations,
   attemptType,
   reviewQuestions,
 }: ResultsDashboardProps) {
-  const [showExample, setShowExample] = useState(false)
   const percentage = Math.round((score / questionLimit) * 100)
   const hasPeerComparison = benchmark !== null
   const strongest = [...categories].sort((a, b) => b.percentage - a.percentage)[0]
@@ -361,32 +352,67 @@ export default function ResultsDashboard({
           </section>
         ) : null}
 
-        <section className="motion-rise mt-8 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Illustrative cohort</p>
-              <h2 className="mt-2 text-lg font-semibold">Cohort comparison example</h2>
+        {attemptType === 'formal' && referenceBenchmark && (
+          <section className="motion-rise mt-8 rounded-2xl border border-indigo-200 bg-white/95 p-5 shadow-sm sm:p-7">
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-indigo-100 pb-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-indigo-800">P102 reference cohort · de-identified</p>
+                <h2 className="mt-2 text-lg font-semibold">Compare with research participants</h2>
+                <p className="mt-1 text-sm text-slate-600">A separate participant cohort, not Skill Gap Analyzer accounts.</p>
+              </div>
+              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-900">
+                {referenceBenchmark.participantCount} participants
+              </span>
             </div>
-            <button type="button" onClick={() => setShowExample((value) => !value)} className="min-h-10 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 transition hover:border-indigo-400 hover:bg-indigo-50">
-              {showExample ? 'Hide example profiles' : 'View example profiles'}
-            </button>
-          </div>
-          {showExample && (
-            <>
-              <p className="motion-rise mt-4 rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 px-4 py-3 text-sm leading-6 text-amber-950">
-                These constructed profiles illustrate the report format; they are not app accounts or study findings and must not be reported as participant data.
-              </p>
-              <div className="motion-stagger mt-5 grid gap-3 sm:grid-cols-5">
-                {illustrativeProfiles.map((participant) => (
-                  <article key={participant.label} className="motion-rise hover-lift rounded-xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/60 p-4">
-                    <p className="text-xs font-medium text-slate-500">{participant.label}</p>
-                    <p className="mt-2 text-2xl font-semibold text-indigo-900">{participant.percentage}%</p>
-                  </article>
+            <p className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm leading-6 text-indigo-950">
+              This is a de-identified participant cohort supplied for research comparison. It is separate from app accounts and does not affect your in-app rank. The comparison is descriptive and does not establish that platform use caused a score difference.
+            </p>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <article className="rounded-xl border border-slate-200 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Your normalized score</p>
+                <p className="mt-2 text-2xl font-semibold">{referenceBenchmark.scoreOutOf50.toFixed(1)}<span className="text-sm font-medium text-slate-400"> / 50</span></p>
+              </article>
+              <article className="rounded-xl border border-slate-200 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Reference cohort rank</p>
+                <p className="mt-2 text-2xl font-semibold">#{referenceBenchmark.rank}<span className="text-sm font-medium text-slate-400"> / {referenceBenchmark.participantCount}</span></p>
+                <p className="mt-1 text-xs text-slate-500">{referenceBenchmark.percentile.toFixed(1)}th percentile</p>
+              </article>
+              <article className="rounded-xl border border-slate-200 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Participant cohort average</p>
+                <p className="mt-2 text-2xl font-semibold">{referenceBenchmark.averageScore.toFixed(1)}<span className="text-sm font-medium text-slate-400"> / 50</span></p>
+              </article>
+              <article className="rounded-xl border border-slate-200 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Highest participant score</p>
+                <p className="mt-2 text-2xl font-semibold">{referenceBenchmark.highestScore}<span className="text-sm font-medium text-slate-400"> / 50</span></p>
+              </article>
+            </div>
+            <div className="mt-5 grid gap-4 md:grid-cols-2">
+              {[
+                { title: 'Used an online platform', group: referenceBenchmark.platformUsers },
+                { title: 'Did not use an online platform', group: referenceBenchmark.platformNonUsers },
+              ].map(({ title, group }) => (
+                <article key={title} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                  <p className="font-semibold text-slate-800">{title} <span className="font-normal text-slate-500">({group.count})</span></p>
+                  <p className="mt-2 text-sm text-slate-600">
+                    Average: {group.averageScore?.toFixed(1) ?? '—'} / 50 · Highest: {group.highestScore ?? '—'} / 50
+                  </p>
+                </article>
+              ))}
+            </div>
+            <div className="mt-5">
+              <h3 className="text-sm font-semibold text-slate-800">Highest-scoring participants</h3>
+              <div className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
+                {referenceBenchmark.topCandidates.map((candidate) => (
+                  <div key={candidate.studentId} className="grid grid-cols-[3rem_1fr_6rem] items-center px-4 py-3 text-sm">
+                    <span className="font-semibold text-amber-800">#{candidate.rank}</span>
+                    <span className="font-medium text-slate-700">{candidate.studentId} · participant</span>
+                    <span className="text-right font-semibold">{candidate.score}/50</span>
+                  </div>
                 ))}
               </div>
-            </>
-          )}
-        </section>
+            </div>
+          </section>
+        )}
 
         <p className="mt-8 border-l-2 border-slate-400 bg-slate-100 px-4 py-3 text-sm leading-6 text-slate-700">{disclaimer}</p>
         <Link className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-teal-800 hover:text-teal-950" href="/dashboard">

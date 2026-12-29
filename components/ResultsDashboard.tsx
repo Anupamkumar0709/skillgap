@@ -14,7 +14,6 @@ import {
 } from 'lucide-react'
 import type { CourseRecommendation } from '@/lib/course-recommendations'
 import type { ReferenceCohortBenchmark } from '@/lib/reference-cohort'
-import type { BenchmarkData } from '@/app/results/[assessmentId]/page'
 
 export type CategoryResult = { category: string; correct: number; total: number; percentage: number }
 
@@ -36,33 +35,31 @@ type ResultsDashboardProps = {
   score: number
   questionLimit: number
   categories: CategoryResult[]
-  benchmark: BenchmarkData | null
   referenceBenchmark: ReferenceCohortBenchmark | null
   recommendations: CourseRecommendation[]
   attemptType: 'practice' | 'formal'
   reviewQuestions: ReviewQuestion[]
 }
 
-const disclaimer = 'This result reflects performance on a scenario-based assessment, not a complete measure of real-world employability. App rankings cover completed formal assessments and are associational, not causal.'
+const disclaimer = 'This result reflects performance on a scenario-based assessment, not a complete measure of real-world employability. Formal rankings compare your score with the supplied de-identified P102 cohort and are descriptive, not causal.'
 
 export default function ResultsDashboard({
   score,
   questionLimit,
   categories,
-  benchmark,
   referenceBenchmark,
   recommendations,
   attemptType,
   reviewQuestions,
 }: ResultsDashboardProps) {
   const percentage = Math.round((score / questionLimit) * 100)
-  const hasPeerComparison = benchmark !== null
+  const hasReferenceComparison = attemptType === 'formal' && referenceBenchmark !== null
   const strongest = [...categories].sort((a, b) => b.percentage - a.percentage)[0]
   const weakest = [...categories].sort((a, b) => a.percentage - b.percentage)[0]
-  const comparisonData = benchmark ? [
+  const comparisonData = hasReferenceComparison && referenceBenchmark ? [
     { name: 'Your score', percentage },
-    { name: 'Participant average', percentage: benchmark.average_percentage ?? 0 },
-    { name: 'Top participant', percentage: benchmark.highest_percentage ?? 0 },
+    { name: 'P102 cohort average', percentage: referenceBenchmark.averagePercentage },
+    { name: 'Top P102 participant', percentage: referenceBenchmark.highestScore * 2 },
   ] : []
 
   return (
@@ -111,27 +108,27 @@ export default function ResultsDashboard({
           <div className="motion-stagger grid gap-4 sm:grid-cols-2">
             <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Award size={16} className="text-amber-700" />Your rank</p>
-              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{benchmark ? `#${benchmark.your_rank}` : '—'}</p>
+              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{hasReferenceComparison ? `#${referenceBenchmark.rank}` : '—'}</p>
               <p className="mt-2 text-sm text-slate-500">
-                {benchmark
-                  ? `Among ${benchmark.participant_count} ${benchmark.participant_count === 1 ? 'student' : 'students'} using the best formal attempt`
-                  : attemptType === 'practice' ? 'Practice attempts are not ranked' : 'Available after a completed formal attempt'}
+                {hasReferenceComparison
+                  ? `Among ${referenceBenchmark.participantCount} P102 reference participants`
+                  : attemptType === 'practice' ? 'Practice attempts are not ranked' : 'P102 reference ranking unavailable'}
               </p>
             </article>
             <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Gauge size={16} className="text-sky-700" />Percentile</p>
-              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{hasPeerComparison ? `${benchmark?.your_percentile}%` : '—'}</p>
-              <p className="mt-2 text-sm text-slate-500">{hasPeerComparison ? 'Best score compared with formal participants' : 'Available for formal attempts'}</p>
+              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{hasReferenceComparison ? `${referenceBenchmark.percentile}%` : '—'}</p>
+              <p className="mt-2 text-sm text-slate-500">{hasReferenceComparison ? 'Percentile in the P102 reference cohort' : 'Available for formal attempts'}</p>
             </article>
             <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
-              <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Users size={16} className="text-violet-700" />Student average</p>
-              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{hasPeerComparison ? `${benchmark?.average_percentage?.toFixed(1)}%` : '—'}</p>
-              <p className="mt-2 text-sm text-slate-500">{hasPeerComparison ? 'Formal benchmark average' : 'Available after a completed formal attempt'}</p>
+              <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><Users size={16} className="text-violet-700" />P102 cohort average</p>
+              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{hasReferenceComparison ? `${referenceBenchmark.averagePercentage.toFixed(1)}%` : '—'}</p>
+              <p className="mt-2 text-sm text-slate-500">{hasReferenceComparison ? 'Average across P102 reference participants' : 'Available after a completed formal attempt'}</p>
             </article>
             <article className="motion-rise hover-lift rounded-2xl border border-white bg-white/90 p-5 shadow-sm">
               <p className="flex items-center gap-2 text-sm font-medium text-slate-500"><BarChart3 size={16} className="text-teal-700" />Top score</p>
-              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{hasPeerComparison ? `${benchmark?.highest_percentage?.toFixed(1)}%` : '—'}</p>
-              <p className="mt-2 text-sm text-slate-500">{hasPeerComparison ? 'Highest formal participant score' : 'Available after a completed formal attempt'}</p>
+              <p className="mt-4 text-4xl font-semibold tracking-tight text-slate-950">{hasReferenceComparison ? `${(referenceBenchmark.highestScore * 2).toFixed(1)}%` : '—'}</p>
+              <p className="mt-2 text-sm text-slate-500">{hasReferenceComparison ? 'Highest P102 reference score' : 'Available after a completed formal attempt'}</p>
             </article>
           </div>
         </section>
@@ -167,15 +164,15 @@ export default function ResultsDashboard({
           <article className="hover-lift min-w-0 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
             <div className="flex items-end justify-between gap-3 border-b border-slate-100 pb-4">
               <div><p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-700">Benchmark</p><h2 className="mt-1 text-lg font-semibold">How your score compares</h2></div>
-              {benchmark && <span className="text-xs text-slate-400">{benchmark.participant_count} {benchmark.participant_count === 1 ? 'student' : 'students'}</span>}
+              {hasReferenceComparison && <span className="text-xs text-slate-400">{referenceBenchmark.participantCount} P102 participants</span>}
             </div>
-            {hasPeerComparison ? (
+            {hasReferenceComparison ? (
               <>
-                <div className="mt-6 space-y-5" aria-label="Formal benchmark score comparison">
+                <div className="mt-6 space-y-5" aria-label="P102 reference cohort score comparison">
                   {comparisonData.map((entry) => {
                     const barColor = entry.name === 'Your score'
                       ? 'bg-teal-600'
-                      : entry.name === 'Participant average'
+                      : entry.name === 'P102 cohort average'
                         ? 'bg-indigo-500'
                         : 'bg-amber-500'
                     const value = Math.max(0, Math.min(entry.percentage, 100))
@@ -192,14 +189,14 @@ export default function ResultsDashboard({
                     )
                   })}
                 </div>
-                <p className="text-xs leading-5 text-slate-500">Cohort uses each student’s best formal result; tied scores share a rank.</p>
+                <p className="text-xs leading-5 text-slate-500">Your score is normalized to /50 and compared with the supplied P102 records. Tied scores share a rank.</p>
               </>
             ) : (
               <div className="mt-5 flex min-h-56 flex-col items-center justify-center rounded-xl bg-slate-50 px-6 text-center">
                 <Users size={24} className="text-slate-400" />
                 <p className="mt-3 font-semibold text-slate-800">No formal comparison for this attempt</p>
                 <p className="mt-1 max-w-sm text-sm leading-6 text-slate-500">
-                  {attemptType === 'practice' ? 'Practice attempts are intentionally kept separate from research rankings.' : 'A comparison appears when your completed formal attempt is included in the participant cohort.'}
+                  {attemptType === 'practice' ? 'Practice attempts are intentionally kept separate from research rankings.' : 'The P102 reference records are not currently available.'}
                 </p>
               </div>
             )}
@@ -219,7 +216,7 @@ export default function ResultsDashboard({
           </article>
         </section>
 
-        {attemptType === 'formal' && benchmark && (
+        {attemptType === 'formal' && referenceBenchmark && (
           <section className="motion-rise mt-8 rounded-2xl border border-white bg-gradient-to-br from-white to-indigo-50/50 p-5 shadow-sm sm:p-7">
             <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/70 pb-4">
               <div>
@@ -227,22 +224,22 @@ export default function ResultsDashboard({
                 <h2 className="mt-2 text-lg font-semibold">Online platform users vs. non-users</h2>
               </div>
               <span className="rounded-full border border-indigo-100 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700">
-                {benchmark.platform_users_count + benchmark.platform_non_users_count} responses
+                {referenceBenchmark.participantCount} P102 records
               </span>
             </div>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <article className="rounded-2xl border border-indigo-100 bg-white p-5">
                 <p className="text-sm font-semibold text-indigo-800">Used an online platform</p>
-                <p className="mt-3 text-3xl font-semibold">{benchmark.platform_users_count}</p>
+                <p className="mt-3 text-3xl font-semibold">{referenceBenchmark.platformUsers.count}</p>
                 <p className="mt-2 text-sm text-slate-500">
-                  Average {benchmark.platform_users_average?.toFixed(1) ?? '—'}% · Best {benchmark.platform_users_best?.toFixed(1) ?? '—'}%
+                  Average {referenceBenchmark.platformUsers.averagePercentage === null ? '—' : `${referenceBenchmark.platformUsers.averagePercentage.toFixed(1)}%`} · Best {referenceBenchmark.platformUsers.highestScore === null ? '—' : `${(referenceBenchmark.platformUsers.highestScore * 2).toFixed(1)}%`}
                 </p>
               </article>
               <article className="rounded-2xl border border-teal-100 bg-white p-5">
                 <p className="text-sm font-semibold text-teal-800">Did not use an online platform</p>
-                <p className="mt-3 text-3xl font-semibold">{benchmark.platform_non_users_count}</p>
+                <p className="mt-3 text-3xl font-semibold">{referenceBenchmark.platformNonUsers.count}</p>
                 <p className="mt-2 text-sm text-slate-500">
-                  Average {benchmark.platform_non_users_average?.toFixed(1) ?? '—'}% · Best {benchmark.platform_non_users_best?.toFixed(1) ?? '—'}%
+                  Average {referenceBenchmark.platformNonUsers.averagePercentage === null ? '—' : `${referenceBenchmark.platformNonUsers.averagePercentage.toFixed(1)}%`} · Best {referenceBenchmark.platformNonUsers.highestScore === null ? '—' : `${(referenceBenchmark.platformNonUsers.highestScore * 2).toFixed(1)}%`}
                 </p>
               </article>
             </div>
@@ -335,83 +332,27 @@ export default function ResultsDashboard({
           ) : <p className="mt-5 border border-slate-200 bg-white p-5 text-sm text-slate-600">Course recommendations are unavailable until category scores are available.</p>}
         </section>
 
-        {hasPeerComparison && benchmark?.top_candidates?.length ? (
+        {hasReferenceComparison && referenceBenchmark.topCandidates.length > 0 ? (
           <section className="motion-rise mt-8 rounded-2xl border border-white bg-white/90 p-5 shadow-sm sm:p-7">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-700">Formal benchmark</p>
-            <h2 className="mt-1 text-lg font-semibold">Participant leaderboard</h2>
-            <p className="mt-1 text-sm text-slate-500">Ranks use each student’s best completed formal attempt; signing up alone does not create a rank. Participant IDs are pseudonymous.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-amber-700">P102 reference cohort</p>
+            <h2 className="mt-1 text-lg font-semibold">Reference participant leaderboard</h2>
+            <p className="mt-1 text-sm text-slate-500">Ranks use the supplied de-identified P102 assessment records.</p>
             <div className="mt-5 divide-y divide-slate-100">
-              {benchmark.top_candidates.map((candidate) => (
-                <div key={candidate.anonymous_id} className={`grid grid-cols-[3rem_1fr_5rem] items-center rounded-xl px-3 py-3 text-sm ${candidate.rank === 1 ? 'bg-amber-50/80' : ''}`}>
+              {referenceBenchmark.topCandidates.map((candidate) => (
+                <div key={candidate.studentId} className={`grid grid-cols-[3rem_1fr_7rem] items-center rounded-xl px-3 py-3 text-sm ${candidate.rank === 1 ? 'bg-amber-50/80' : ''}`}>
                   <span className={`font-semibold ${candidate.rank === 1 ? 'text-amber-700' : 'text-slate-400'}`}>#{candidate.rank}</span>
-                  <span className="font-medium">{candidate.anonymous_id}</span>
-                  <span className="text-right font-semibold">{candidate.percentage}%</span>
+                  <span className="font-medium">{candidate.studentId}</span>
+                  <span className="text-right font-semibold">{candidate.score}/50</span>
                 </div>
               ))}
             </div>
           </section>
         ) : null}
 
-        {attemptType === 'formal' && referenceBenchmark && (
-          <section className="motion-rise mt-8 rounded-2xl border border-indigo-200 bg-white/95 p-5 shadow-sm sm:p-7">
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-indigo-100 pb-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-indigo-800">P102 reference cohort · de-identified</p>
-                <h2 className="mt-2 text-lg font-semibold">Compare with research participants</h2>
-                <p className="mt-1 text-sm text-slate-600">A separate participant cohort, not Skill Gap Analyzer accounts.</p>
-              </div>
-              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-900">
-                {referenceBenchmark.participantCount} participants
-              </span>
-            </div>
-            <p className="mt-4 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm leading-6 text-indigo-950">
-              This is a de-identified participant cohort supplied for research comparison. It is separate from app accounts and does not affect your in-app rank. The comparison is descriptive and does not establish that platform use caused a score difference.
-            </p>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <article className="rounded-xl border border-slate-200 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Your normalized score</p>
-                <p className="mt-2 text-2xl font-semibold">{referenceBenchmark.scoreOutOf50.toFixed(1)}<span className="text-sm font-medium text-slate-400"> / 50</span></p>
-              </article>
-              <article className="rounded-xl border border-slate-200 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Reference cohort rank</p>
-                <p className="mt-2 text-2xl font-semibold">#{referenceBenchmark.rank}<span className="text-sm font-medium text-slate-400"> / {referenceBenchmark.participantCount}</span></p>
-                <p className="mt-1 text-xs text-slate-500">{referenceBenchmark.percentile.toFixed(1)}th percentile</p>
-              </article>
-              <article className="rounded-xl border border-slate-200 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Participant cohort average</p>
-                <p className="mt-2 text-2xl font-semibold">{referenceBenchmark.averageScore.toFixed(1)}<span className="text-sm font-medium text-slate-400"> / 50</span></p>
-              </article>
-              <article className="rounded-xl border border-slate-200 p-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Highest participant score</p>
-                <p className="mt-2 text-2xl font-semibold">{referenceBenchmark.highestScore}<span className="text-sm font-medium text-slate-400"> / 50</span></p>
-              </article>
-            </div>
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
-              {[
-                { title: 'Used an online platform', group: referenceBenchmark.platformUsers },
-                { title: 'Did not use an online platform', group: referenceBenchmark.platformNonUsers },
-              ].map(({ title, group }) => (
-                <article key={title} className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-                  <p className="font-semibold text-slate-800">{title} <span className="font-normal text-slate-500">({group.count})</span></p>
-                  <p className="mt-2 text-sm text-slate-600">
-                    Average: {group.averageScore?.toFixed(1) ?? '—'} / 50 · Highest: {group.highestScore ?? '—'} / 50
-                  </p>
-                </article>
-              ))}
-            </div>
-            <div className="mt-5">
-              <h3 className="text-sm font-semibold text-slate-800">Highest-scoring participants</h3>
-              <div className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
-                {referenceBenchmark.topCandidates.map((candidate) => (
-                  <div key={candidate.studentId} className="grid grid-cols-[3rem_1fr_6rem] items-center px-4 py-3 text-sm">
-                    <span className="font-semibold text-amber-800">#{candidate.rank}</span>
-                    <span className="font-medium text-slate-700">{candidate.studentId} · participant</span>
-                    <span className="text-right font-semibold">{candidate.score}/50</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
+        {attemptType === 'formal' && !referenceBenchmark && (
+          <p className="mt-8 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            P102 cohort rankings are unavailable until the reference records are loaded into the backend.
+          </p>
         )}
 
         <p className="mt-8 border-l-2 border-slate-400 bg-slate-100 px-4 py-3 text-sm leading-6 text-slate-700">{disclaimer}</p>

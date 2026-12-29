@@ -10,6 +10,7 @@
 - `assessments`: assessment status, score, category scores, question set, option-order snapshot, and attempt metadata.
 - `mcq_questions`: versioned formal/practice question text, difficulty, skill tag, rationale, and server-only answer key.
 - `mcq_responses`: participant response and server-calculated correctness.
+- `p102_reference_records`: imported, de-identified P102 assessment and survey records used for reference-cohort rankings and comparisons.
 
 ## Enhancement migration
 
@@ -31,3 +32,5 @@ The formal P102 draft is not eligible for participant use until an administrator
 ## Safety
 
 Do not apply migrations directly to production. Test them on an isolated Supabase database, verify existing row counts and foreign keys, and retain a database snapshot. The new migration is additive and does not delete existing questions or assessment records. Keep `SkillGap-P102-Questions.json` and `SkillGap-P102-Practice-Questions.json` local and out of Git.
+
+The P102 reference-record migration stores the supplied CSV's assessment, category, and learning-context fields. Row-level security is enabled and browser roles have no table privileges; the service role is used only by the server-side import and results page. Import the CSV using `scripts/seed-p102-reference-records.mjs` after applying the migration.
